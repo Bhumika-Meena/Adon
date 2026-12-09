@@ -106,12 +106,29 @@ export default function HomePage() {
 
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                  <Database aria-hidden="true" className="h-4 w-4 text-slate-700" />
+                  <Database
+                    aria-hidden="true"
+                    className={`h-4 w-4 ${
+                      state.health.database.status === 'connected'
+                        ? 'text-emerald-700'
+                        : state.health.database.status === 'error'
+                          ? 'text-red-700'
+                          : 'text-amber-700'
+                    }`}
+                  />
                   Database Connectivity
                 </div>
                 <p className="mt-2 text-sm text-slate-700">
                   Status:{' '}
-                  <span className="font-semibold uppercase text-slate-900">
+                  <span
+                    className={`font-semibold uppercase ${
+                      state.health.database.status === 'connected'
+                        ? 'text-emerald-700'
+                        : state.health.database.status === 'error'
+                          ? 'text-red-700'
+                          : 'text-amber-800'
+                    }`}
+                  >
                     {state.health.database.status}
                   </span>
                 </p>

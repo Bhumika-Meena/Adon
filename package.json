@@ -18,7 +18,7 @@
     "typecheck:web": "npm run typecheck --workspace=apps/web",
     "lint": "npm run lint --workspace=apps/web",
     "db:generate": "npx prisma generate --schema=prisma/schema.prisma",
-    "db:validate": "npx prisma validate --schema=prisma/schema.prisma"
+    "db:validate": "node prisma/validate.mjs"
   },
   "devDependencies": {
     "concurrently": "10.1.0",

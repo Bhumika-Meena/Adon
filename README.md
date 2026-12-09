@@ -38,4 +38,4 @@ Multi-tenant event management and registration platform where organizations sign
 
 ## Status
 
-**Phase 0: Project Foundation** structural baseline is implemented on branch `phase-0/project-foundation` (API health route, Next.js foundation shell, Zod env validation, Prisma `6.19.3` baseline). Live Neon PostgreSQL connectivity verification is pending `DATABASE_URL` and `DIRECT_URL` in `.env` (note: `npm run db:validate` requires non-empty `DATABASE_URL` and `DIRECT_URL`, while `npm run db:generate` and app startup work without them). See `docs/IMPLEMENTATION_STATUS.md` for module status and Phase 1+ roadmap.
+**Phase 0: Project Foundation** structural baseline is implemented on branch `phase-0/project-foundation` (API health route, Next.js foundation shell, Zod env validation, Prisma `6.19.3` baseline). Live Neon PostgreSQL connectivity verification is pending `DATABASE_URL` and `DIRECT_URL` in `.env` (`npm run db:validate` safely uses a local placeholder URL only during schema syntax validation when `.env` values are empty, without modifying `.env` or claiming live DB connectivity). See `docs/IMPLEMENTATION_STATUS.md` for module status and Phase 1+ roadmap.
