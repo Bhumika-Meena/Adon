@@ -7,3 +7,261 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum EventMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  ARCHIVED
+}
+
+enum EventRegistrationStatus {
+  OPEN
+  CLOSED
+}
+
+enum PageSectionType {
+  HERO
+  ABOUT
+  SCHEDULE
+  SPEAKERS
+  SPONSORS
+  VENUE
+  FAQ
+  CONTACT
+}
+
+enum RegistrationFieldType {
+  SHORT_TEXT
+  LONG_TEXT
+  EMAIL
+  PHONE
+  NUMBER
+  DROPDOWN
+  RADIO
+  CHECKBOX
+  DATE
+}
+
+enum RegistrationRecordStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum EmailDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum AdminAuditAction {
+  ACTIVATE_ORGANIZATION
+  DEACTIVATE_ORGANIZATION
+  TAKEDOWN_EVENT
+  RESTORE_EVENT
+}
+
+enum AdminAuditTargetType {
+  ORGANIZATION
+  EVENT
+}
+
+model Organization {
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String
+  email        String             @unique
+  phone        String
+  passwordHash String
+  description  String?
+  logoUrl      String?
+  logoPublicId String?
+  status       OrganizationStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(6)
+
+  events Event[]
+
+  @@index([status])
+}
+
+model PlatformAdmin {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  name         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  auditLogs AdminAuditLog[]
+}
+
+model Event {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  organizationId     String                  @db.Uuid
+  title              String
+  slug               String                  @unique
+  description        String
+  category           String
+  mode               EventMode               @default(OFFLINE)
+  venue              String?
+  startAt            DateTime                @db.Timestamptz(6)
+  endAt              DateTime                @db.Timestamptz(6)
+  timezone           String                  @default("UTC")
+  organizerName      String
+  contactEmail       String
+  contactPhone       String?
+  bannerUrl          String?
+  bannerPublicId     String?
+  logoUrl            String?
+  logoPublicId       String?
+  maxRegistrations   Int?
+  status             EventStatus             @default(DRAFT)
+  registrationStatus EventRegistrationStatus @default(OPEN)
+  takenDownAt        DateTime?               @db.Timestamptz(6)
+  takenDownReason    String?
+  deletedAt          DateTime?               @db.Timestamptz(6)
+  createdAt          DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime                @updatedAt @db.Timestamptz(6)
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  landingPage        LandingPage?
+  registrationFields RegistrationField[]
+  ticketCategories   TicketCategory[]
+  registrations      Registration[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([startAt])
+  @@index([organizationId, status])
+  @@index([deletedAt])
+}
+
+model LandingPage {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @unique @db.Uuid
+  templateKey String   @default("classic")
+  themeJson   Json     @db.JsonB
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  event    Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sections PageSection[]
+}
+
+model PageSection {
+  id            String          @id @default(uuid()) @db.Uuid
+  landingPageId String          @db.Uuid
+  type          PageSectionType
+  position      Int
+  contentJson   Json            @db.JsonB
+  isVisible     Boolean         @default(true)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(6)
+
+  landingPage LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
+
+  @@index([landingPageId, position])
+}
+
+model RegistrationField {
+  id          String                @id @default(uuid()) @db.Uuid
+  eventId     String                @db.Uuid
+  key         String
+  label       String
+  type        RegistrationFieldType
+  required    Boolean               @default(false)
+  position    Int
+  optionsJson Json?                 @db.JsonB
+  isActive    Boolean               @default(true)
+  createdAt   DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime              @updatedAt @db.Timestamptz(6)
+
+  event   Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  answers RegistrationAnswer[]
+
+  @@unique([eventId, key])
+  @@index([eventId, position])
+}
+
+model TicketCategory {
+  id                  String    @id @default(uuid()) @db.Uuid
+  eventId             String    @db.Uuid
+  name                String
+  description         String?
+  capacity            Int
+  registeredCount     Int       @default(0)
+  registrationStartAt DateTime? @db.Timestamptz(6)
+  registrationEndAt   DateTime? @db.Timestamptz(6)
+  isActive            Boolean   @default(true)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrations Registration[]
+
+  @@unique([eventId, name])
+  @@index([eventId, isActive])
+}
+
+model Registration {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  eventId             String                   @db.Uuid
+  ticketCategoryId    String                   @db.Uuid
+  registrationCode    String                   @unique
+  participantName     String
+  participantEmail    String
+  participantPhone    String?
+  status              RegistrationRecordStatus @default(CONFIRMED)
+  emailDeliveryStatus EmailDeliveryStatus      @default(PENDING)
+  emailError          String?
+  createdAt           DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime                 @updatedAt @db.Timestamptz(6)
+
+  event          Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticketCategory TicketCategory       @relation(fields: [ticketCategoryId], references: [id], onDelete: Restrict)
+  answers        RegistrationAnswer[]
+
+  @@index([eventId, createdAt])
+  @@index([eventId, ticketCategoryId])
+  @@index([eventId, participantEmail])
+}
+
+model RegistrationAnswer {
+  id                  String   @id @default(uuid()) @db.Uuid
+  registrationId      String   @db.Uuid
+  registrationFieldId String   @db.Uuid
+  valueJson           Json     @db.JsonB
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+
+  registration      Registration      @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registrationField RegistrationField @relation(fields: [registrationFieldId], references: [id], onDelete: Restrict)
+
+  @@unique([registrationId, registrationFieldId])
+}
+
+model AdminAuditLog {
+  id         String               @id @default(uuid()) @db.Uuid
+  adminId    String               @db.Uuid
+  action     AdminAuditAction
+  targetType AdminAuditTargetType
+  targetId   String               @db.Uuid
+  reason     String?
+  createdAt  DateTime             @default(now()) @db.Timestamptz(6)
+
+  admin PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+}
