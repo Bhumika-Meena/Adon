@@ -1,0 +1,15 @@
+# Decision Log
+
+| ID | Decision / Assumption | Rationale | Status |
+| :--- | :--- | :--- | :--- |
+| D-001 | Neon is the hosted PostgreSQL provider; Prisma (`6.19.3`) is the ORM. | Prisma 6 natively supports `url` (pooled) and `directUrl` (direct migrations) in `schema.prisma` without requiring extra driver adapter boilerplate. | Locked |
+| D-002 | Nodemailer is the email library with configurable SMTP (sandbox locally, configurable in production). | Email failure after registration commit must remain non-fatal. | Locked |
+| D-003 | Cloudinary is used for organization/event image assets. | Avoids storing binary blobs in PostgreSQL. | Locked |
+| D-004 | Platform Admin (Module 10) is promoted into core implementation scope. | Explicit project scope decision per Master Specification §2 & §20. | Locked |
+| D-005 | Admin uses a separate `/admin/login` and `PlatformAdmin` identity; no public admin signup. | Prevents privilege escalation between tenant and platform scopes. | Locked |
+| D-006 | JWT authentication delivered via `HttpOnly` cookies. | Prevents client JS token theft via XSS. | Locked |
+| D-007 | Repository initialized fresh on `main`; phase work proceeds on short-lived phase branches. | Follows §14.1 Git governance. | Locked |
+| D-008 | All registrations are free; no payment gateway is implemented. | Assignment requirement. | Locked |
+| D-009 | One polished landing page template and up/down section ordering satisfy non-bonus baseline. | Protects 12-hour core delivery focus. | Locked |
+| D-010 | Modular monolith (`apps/web` + `apps/api` + `prisma/`) using `npm` (`package-lock.json`). | `pnpm` is unavailable in environment; `npm` provides consistent lockfile and workspace scripts without heavy monorepo tooling. | Locked |
+| D-011 | `apps/api` startup and `/api/v1/health` distinguish app readiness from DB connectivity when `DATABASE_URL` is unconfigured. | Allows Phase 0 structural verification before Neon credentials are supplied. | Locked |
