@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env';
+import { AppError } from '../middleware/errorHandler';
 
 let prismaInstance: PrismaClient | null = null;
 
@@ -15,6 +16,14 @@ export function getPrismaClient(): PrismaClient | null {
   }
 
   return prismaInstance;
+}
+
+export function requirePrismaClient(): PrismaClient {
+  const client = getPrismaClient();
+  if (!client) {
+    throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database connection is not configured.');
+  }
+  return client;
 }
 
 export type DatabaseHealthStatus =

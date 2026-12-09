@@ -1,0 +1,49 @@
+import jwt, { type SignOptions } from 'jsonwebtoken';
+import { z } from 'zod';
+import { env } from '../config/env';
+
+export type TokenPurpose = 'organization' | 'platform-admin';
+
+const TOKEN_ISSUER = 'event-platform-api';
+
+const tokenPayloadSchema = z.object({
+  sub: z.string().uuid(),
+  purpose: z.enum(['organization', 'platform-admin']),
+  email: z.string().email(),
+});
+
+export type AuthTokenPayload = z.infer<typeof tokenPayloadSchema>;
+
+export function signAuthToken(payload: AuthTokenPayload): string {
+  const expiresIn = env.JWT_EXPIRES_IN as SignOptions['expiresIn'];
+  return jwt.sign(
+    {
+      purpose: payload.purpose,
+      email: payload.email,
+    },
+    env.JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      subject: payload.sub,
+      audience: payload.purpose,
+      issuer: TOKEN_ISSUER,
+      expiresIn,
+    }
+  );
+}
+
+export function verifyAuthToken(token: string): AuthTokenPayload | null {
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: TOKEN_ISSUER,
+    });
+    const parsed = tokenPayloadSchema.safeParse(decoded);
+    if (!parsed.success) {
+      return null;
+    }
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}

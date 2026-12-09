@@ -32,6 +32,15 @@ const envSchema = z.object({
   API_BASE_URL: z.string().url().default('http://localhost:4000'),
   DATABASE_URL: optionalPostgresUrl,
   DIRECT_URL: optionalPostgresUrl,
+  JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
+  JWT_EXPIRES_IN: z
+    .string()
+    .trim()
+    .regex(/^\d+[smhd]?$/, 'JWT_EXPIRES_IN must be a duration like 1h, 7d, or seconds')
+    .default('7d'),
+  COOKIE_NAME: z.string().trim().min(1).default('adon_session'),
+  COOKIE_DOMAIN: z.string().trim().optional().default(''),
+  BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 });
 
 const parsed = envSchema.safeParse(process.env);
