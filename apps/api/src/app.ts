@@ -3,8 +3,10 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
+import { csrfProtection } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestIdMiddleware } from './middleware/requestId';
+import { createAuthRouter } from './modules/auth/auth.routes';
 import { checkDatabaseHealth } from './utils/prisma';
 
 export function createApp() {
@@ -20,6 +22,7 @@ export function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+  app.use(csrfProtection);
 
   app.get('/api/v1/health', async (_req, res, next) => {
     try {
@@ -38,6 +41,8 @@ export function createApp() {
       next(error);
     }
   });
+
+  app.use('/api/v1/auth', createAuthRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
