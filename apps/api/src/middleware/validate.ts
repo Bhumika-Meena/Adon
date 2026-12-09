@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { ZodSchema } from 'zod';
+import type { z } from 'zod';
 import { AppError } from './errorHandler';
 
 function formatZodError(error: { issues: Array<{ path: (string | number)[]; message: string }> }, fallback: string) {
@@ -9,7 +9,7 @@ function formatZodError(error: { issues: Array<{ path: (string | number)[]; mess
   }));
 }
 
-export function validateBody<T>(schema: ZodSchema<T>) {
+export function validateBody<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.body);
     if (!result.success) {
@@ -28,7 +28,7 @@ export function validateBody<T>(schema: ZodSchema<T>) {
   };
 }
 
-export function validateParams<T>(schema: ZodSchema<T>) {
+export function validateParams<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.params);
     if (!result.success) {
@@ -47,7 +47,7 @@ export function validateParams<T>(schema: ZodSchema<T>) {
   };
 }
 
-export function validateQuery<T>(schema: ZodSchema<T>) {
+export function validateQuery<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.query);
     if (!result.success) {

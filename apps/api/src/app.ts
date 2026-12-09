@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestIdMiddleware } from './middleware/requestId';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createDashboardRouter } from './modules/dashboard/dashboard.routes';
+import { createEventsRouter } from './modules/events/events.routes';
 import { checkDatabaseHealth } from './utils/prisma';
 
 export function createApp() {
@@ -45,6 +46,7 @@ export function createApp() {
 
   app.use('/api/v1/auth', createAuthRouter());
   app.use('/api/v1/dashboard', createDashboardRouter());
+  app.use('/api/v1/events', createEventsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
