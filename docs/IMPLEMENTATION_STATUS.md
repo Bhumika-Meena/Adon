@@ -1,12 +1,12 @@
 # Implementation Status
 
-Last Updated: 2026-12-09 (Phase 0)
+Last Updated: 2026-12-09 (Phase 1)
 
 | Workstream | Status | Notes / Verification |
 | :--- | :--- | :--- |
-| Phase 0: Repository & Foundation | Implemented (DB Ping Pending) | `main` baseline + `phase-0/project-foundation` branch created. Express API (`/api/v1/health`), Next.js web shell, Prisma `6.19.3` client generation, `typecheck`, `lint`, and `build` verified. Live Neon DB ping (`connected`) pending `DATABASE_URL` and `DIRECT_URL` in `.env`. |
-| Phase 1: Database Schema & Auth | Not Started | Awaiting Phase 0 sign-off and Neon DB credentials. |
-| Phase 2: Org Dashboard & Event CRUD | Not Started | Deferred to Phase 2. |
+| Phase 0: Repository & Foundation | Verified (Merged to `main`) | Baseline repo, Express health endpoint, Next.js foundation, Neon connectivity verified. |
+| Phase 1: Database Schema & Auth | Implemented & Verified | 10-entity Prisma schema + `20261209150916_init` migration applied to Neon; idempotent `PlatformAdmin` seed; `bcrypt` + JWT `HttpOnly` cookie auth; `organization` vs `platform-admin` separation; CSRF & rate limiting; 11 automated tests + build/lint/typecheck/smoke checks passing. |
+| Phase 2: Org Dashboard & Event CRUD | Not Started | Deferred to Phase 2 (dashboard metrics, event creation/edit/list, Cloudinary media upload). |
 | Phase 3: Landing & Form Builders | Not Started | Deferred to Phase 3. |
 | Phase 4: Public Registration & Email | Not Started | Deferred to Phase 4. |
 | Phase 5: Participants, CSV & Admin | Not Started | Deferred to Phase 5. |
