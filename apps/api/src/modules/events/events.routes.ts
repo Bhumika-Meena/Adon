@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireOrganizationAuth } from '../../middleware/auth';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
+import { createEventTicketsRouter } from '../tickets/tickets.routes';
 import { createEventAssetsRouter } from '../uploads/uploads.routes';
 import {
   handleCreateEvent,
@@ -31,6 +32,7 @@ export function createEventsRouter(): Router {
   );
   router.delete('/:eventId', validateParams(eventIdParamSchema), handleDeleteEvent);
   router.use('/:eventId/assets', createEventAssetsRouter());
+  router.use('/:eventId/tickets', createEventTicketsRouter());
 
   return router;
 }
