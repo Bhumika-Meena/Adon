@@ -7,12 +7,12 @@ Multi-tenant event management and registration platform where organizations sign
 - **Frontend:** Next.js `15.5.29` (App Router) + React `19.1.0` + TypeScript + Tailwind CSS v4 + shadcn/ui conventions — type-safe routing/UI and fast, consistent component primitives.
 - **Backend:** Node.js + Express `4.22.1` + TypeScript — modular monolith REST API with explicit server-side tenant isolation and clear separation from the presentation layer.
 - **Database & ORM:** Neon PostgreSQL + Prisma `6.19.3` — relational integrity for organizations, events, ticket capacities, and registrations, with selective JSONB for flexible page sections and dynamic form schemas.
-- **Validation & Security:** Zod (request/env/schema validation), `bcrypt` password hashing, `jsonwebtoken` HS256 JWTs delivered in `HttpOnly`, `SameSite=Lax` cookies (`Secure=true` in production), `Origin`/`Referer` + `Sec-Fetch-Site` CSRF validation, and `express-rate-limit` on auth endpoints.
-- **Integrations:** Nodemailer (SMTP confirmation emails) and Cloudinary (image uploads), configured in later phases.
+- **Validation & Security:** Zod (request/env/schema validation), `bcrypt` password hashing, `jsonwebtoken` HS256 JWTs delivered in `HttpOnly`, `SameSite=Lax`, `Path=/api/v1` cookies (`Secure=true` in production), `Origin`/`Referer` + `Sec-Fetch-Site` CSRF validation, and `express-rate-limit` on auth endpoints.
+- **Media & Integrations:** Cloudinary (`cloudinary` + `multer` memory storage with MIME & magic-byte validation, max 5 MB) for event banner/logo uploads; Nodemailer (SMTP confirmation emails) in Phase 4.
 
 ## Local Setup
 
-1. Copy `.env.example` to `.env` and fill in your credentials (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+1. Copy `.env.example` to `.env` and fill in your credentials (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` for live image uploads).
 2. Install dependencies:
    ```bash
    npm install
@@ -30,7 +30,9 @@ Multi-tenant event management and registration platform where organizations sign
    ```bash
    npm run dev
    ```
-   - Web: `http://localhost:3000` (`/`, `/register`, `/login`, `/dashboard`, `/admin/login`, `/admin`)
+   - Web: `http://localhost:3000`
+     - Auth & Admin: `/register`, `/login`, `/admin/login`, `/admin`
+     - Organization Event Management: `/dashboard`, `/events`, `/events/new`, `/events/[eventId]`, `/events/[eventId]/edit`
    - API: `http://localhost:4000`
    - Health check: `GET http://localhost:4000/api/v1/health`
 
@@ -52,6 +54,7 @@ Multi-tenant event management and registration platform where organizations sign
 
 ## Status
 
-**Phase 1: Database & Auth** is implemented on branch `phase-1/database-auth`:
-- Completed: Full 10-entity Prisma schema & initial Neon migration (`20261209150916_init`), idempotent `PlatformAdmin` seed, `bcrypt` + JWT `HttpOnly` cookie auth with `organization` vs `platform-admin` token-purpose enforcement, CSRF + rate-limit protections, organization/admin auth APIs, automated unit/integration tests, and `/register`, `/login`, `/admin/login`, `/dashboard`, and `/admin` UI pages.
-- Deferred to Phase 2+: Organization dashboard metrics, Event CRUD, Cloudinary uploads, Landing Page Builder, Dynamic Registration Form Builder, Ticket Categories, Public Registration, Participant Export, and full Admin management views.
+**Phase 2: Event Management** is implemented on branch `phase-2/event-management`:
+- Completed: Tenant-scoped organization dashboard overview, Event CRUD, collision-safe slug generation, server-mediated Cloudinary upload boundary (MIME/magic-byte/5 MB validation + asset replacement/removal), transactional Ticket Categories CRUD, event publish/unpublish/close/reopen/cancel lifecycle + public visibility guard, and full frontend management UI.
+- Note on Cloudinary: Live Cloudinary upload execution requires setting `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` (unconfigured requests return `503 CLOUDINARY_UNCONFIGURED`).
+- Deferred to Phase 3+: Landing page builder, dynamic registration form builder, public `/event/[slug]` registration flow + Nodemailer emails, participant table/CSV export, and full Platform Admin management tools.
