@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, Database, RefreshCw } from 'lucide-react';
 import { fetchApiHealth, type HealthData } from '@/lib/api';
@@ -31,13 +32,21 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <span className="text-sm font-semibold tracking-tight text-slate-900">
             Event Management &amp; Registration Platform
           </span>
-          <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-            Phase 0 Foundation
-          </span>
+          <nav aria-label="Primary" className="flex items-center gap-4 text-sm">
+            <Link href="/login" className="text-slate-600 hover:text-slate-900">
+              Org Login
+            </Link>
+            <Link href="/register" className="text-slate-600 hover:text-slate-900">
+              Register
+            </Link>
+            <Link href="/admin/login" className="text-slate-600 hover:text-slate-900">
+              Admin
+            </Link>
+          </nav>
         </div>
       </header>
 

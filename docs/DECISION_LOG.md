@@ -7,9 +7,11 @@
 | D-003 | Cloudinary is used for organization/event image assets. | Avoids storing binary blobs in PostgreSQL. | Locked |
 | D-004 | Platform Admin (Module 10) is promoted into core implementation scope. | Explicit project scope decision per Master Specification §2 & §20. | Locked |
 | D-005 | Admin uses a separate `/admin/login` and `PlatformAdmin` identity; no public admin signup. | Prevents privilege escalation between tenant and platform scopes. | Locked |
-| D-006 | JWT authentication delivered via `HttpOnly` cookies. | Prevents client JS token theft via XSS. | Locked |
+| D-006 | JWT authentication delivered via `HttpOnly`, `SameSite=Lax`, `Path=/api/v1` cookies (`COOKIE_NAME`), with distinct `purpose` and `aud` claims (`organization` vs `platform-admin`) and a single explicit `JWT_EXPIRES_IN` access-token lifetime (no refresh flow). | Prevents XSS token theft, restricts cookie transmission strictly to `/api/v1/*` API endpoints, and rejects cross-principal access with `403 FORBIDDEN_PRINCIPAL`. | Locked |
 | D-007 | Repository initialized fresh on `main`; phase work proceeds on short-lived phase branches. | Follows §14.1 Git governance. | Locked |
 | D-008 | All registrations are free; no payment gateway is implemented. | Assignment requirement. | Locked |
 | D-009 | One polished landing page template and up/down section ordering satisfy non-bonus baseline. | Protects 12-hour core delivery focus. | Locked |
 | D-010 | Modular monolith (`apps/web` + `apps/api` + `prisma/`) using `npm` (`package-lock.json`). | `pnpm` is unavailable in environment; `npm` provides consistent lockfile and workspace scripts without heavy monorepo tooling. | Locked |
-| D-011 | `apps/api` startup and `/api/v1/health` distinguish app readiness from DB connectivity when `DATABASE_URL` is unconfigured. | Allows Phase 0 structural verification before Neon credentials are supplied. | Locked |
+| D-011 | `apps/api` startup and `/api/v1/health` distinguish app readiness from DB connectivity when `DATABASE_URL` is unconfigured. | Allows structural verification independently of DB state. | Locked |
+| D-012 | PostgreSQL `CHECK` constraints for non-negative capacity/counts and date windows added directly to initial SQL migration. | Enforces invariants at database level in addition to application validation. | Implemented |
+| D-013 | CSRF protection combines `SameSite=Lax` cookies, `Sec-Fetch-Site` check, and `Origin`/`Referer` validation against `WEB_ORIGIN` for state-changing requests. | Protects cookie-authenticated endpoints without requiring custom CSRF token storage in Phase 1. | Implemented |
