@@ -91,7 +91,29 @@ All `/api/v1/events*` routes require an authenticated `ACTIVE` organization prin
 - `POST /api/v1/events/:eventId/close-registration` (`200 OK`) — sets `registrationStatus: "CLOSED"`.
 - `POST /api/v1/events/:eventId/reopen-registration` (`200 OK`) — sets `registrationStatus: "OPEN"` (blocked if cancelled/archived/taken down).
 - `POST /api/v1/events/:eventId/cancel` (`200 OK`) — sets `status: "CANCELLED"` and `registrationStatus: "CLOSED"`, preserving registration history.
-- `GET /api/v1/public/events/:slug` (`200 OK` | `404 EVENT_NOT_FOUND`) — public read-only visibility lookup; resolves **only** `PUBLISHED`, non-taken-down, non-deleted events belonging to `ACTIVE` organizations, including visible `landingPage.sections` (`isVisible: true`, ordered by `position`), active `registrationFields`, and active `ticketCategories`.
+## Public Event & Registration (Phase 4)
+
+### `GET /api/v1/public/events/:slug`
+- **Access:** Public
+- **Visibility rules:** Resolves **only** `PUBLISHED`, non-taken-down, non-deleted events belonging to `ACTIVE` organizations; returns `404 EVENT_NOT_FOUND` otherwise.
+- **Response (`200 OK`):** Public event metadata, `organization` (`name`, `logoUrl` only — no private IDs), server-calculated `eventRemainingSeats`, overall `registrationState` (`OPEN` | `CLOSED` | `SOLD_OUT` | `NOT_YET_OPEN` | `EXPIRED` | `NO_TICKETS`), visible `landingPage.sections`, active `registrationFields`, and active `ticketCategories` with server-computed `remainingSeats` and `availabilityState` (raw `capacity`/`registeredCount` omitted).
+
+### `POST /api/v1/public/events/:slug/registrations`
+- **Access:** Public (rate-limited: 40 req / 15 min per IP)
+- **Body:** `{ "ticketCategoryId": uuid, "participantName"?: string, "participantEmail"?: string, "participantPhone"?: string, "answers": Record<string, string | string[]> }` (strict; server-owned fields such as `registrationCode`, `organizationId`, `status` are rejected).
+- **Validation & Transaction:**
+  - Derives active form schema and ticket rules exclusively from PostgreSQL.
+  - Rejects unknown/inactive keys, missing required fields, bad email/phone/number/date formats, and out-of-range choice options (`400 VALIDATION_ERROR`).
+  - Checks event lifecycle, `registrationStatus === 'OPEN'`, event dates, and ticket registration windows (`404` / `409`).
+  - Locks `Event` row (`FOR UPDATE`), enforces per-event active duplicate-email policy (`409 DUPLICATE_REGISTRATION`) and `maxRegistrations` cap (`409 EVENT_SOLD_OUT`), and executes atomic conditional `UPDATE "TicketCategory" SET "registeredCount" = "registeredCount" + 1 WHERE "registeredCount" < "capacity"` (`409 TICKET_SOLD_OUT` if exhausted).
+  - Persists `Registration` (with unique `EVT-XXXXXXXX` code, bounded retry on `P2002`) + `RegistrationAnswer` rows in the same transaction.
+  - Sends Nodemailer confirmation email strictly post-commit (`emailDeliveryStatus`: `'SENT'` or `'FAILED'`; email outage never rolls back registration).
+- **Response (`201 Created`):** `{ "confirmation": { "registrationCode", "status", "emailDeliveryStatus", "registeredAt", "ticket": { "name" }, "event": { ... } } }`
+
+### `GET /api/v1/public/events/:slug/registrations/:registrationCode`
+- **Access:** Public (rate-limited: 60 req / 15 min per IP)
+- **Purpose:** Safe confirmation lookup scoped to both `slug` and uppercase `registrationCode`.
+- **Response (`200 OK` | `404 REGISTRATION_NOT_FOUND`):** Strict allowlist (`registrationCode`, `status`, `emailDeliveryStatus`, `registeredAt`, `ticket: { name }`, `event` public summary); omits participant email/phone/answers to prevent enumeration leaks.
 
 ## Landing Page & Dynamic Form Builders (Phase 3)
 
