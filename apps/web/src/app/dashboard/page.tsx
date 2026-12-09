@@ -1,175 +1,230 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Building2, LogOut, ShieldAlert } from 'lucide-react';
+import { Calendar, Plus, Ticket, Users } from 'lucide-react';
+import { OrganizationShell } from '@/components/layout/OrganizationShell';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import {
   ApiClientError,
-  getOrganizationMe,
-  logoutOrganization,
-  type OrganizationProfile,
+  getDashboardOverview,
+  type DashboardOverviewData,
 } from '@/lib/api';
 
-type DashboardState =
-  | { kind: 'loading' }
-  | { kind: 'ready'; organization: OrganizationProfile }
-  | { kind: 'wrong-principal'; message: string }
-  | { kind: 'error'; message: string };
+function formatEventDate(iso: string, timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: timezone,
+    }).format(new Date(iso));
+  } catch {
+    return new Date(iso).toLocaleString();
+  }
+}
 
-export default function OrganizationDashboardShellPage() {
-  const router = useRouter();
-  const [state, setState] = useState<DashboardState>({ kind: 'loading' });
-  const [loggingOut, setLoggingOut] = useState(false);
+function DashboardContent() {
+  const [data, setData] = useState<DashboardOverviewData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-
-    async function loadSession() {
+    async function load() {
+      setLoading(true);
+      setError('');
       try {
-        const result = await getOrganizationMe();
-        if (active) {
-          setState({ kind: 'ready', organization: result.organization });
-        }
-      } catch (error) {
+        const res = await getDashboardOverview();
+        if (active) setData(res);
+      } catch (err) {
         if (!active) return;
-        if (error instanceof ApiClientError) {
-          if (error.status === 401) {
-            router.replace('/login');
-            return;
-          }
-          if (error.code === 'FORBIDDEN_PRINCIPAL') {
-            setState({
-              kind: 'wrong-principal',
-              message:
-                'You are currently signed in with a Platform Administrator session. Organization and administrator sessions are strictly separated.',
-            });
-            return;
-          }
-          setState({ kind: 'error', message: error.message });
-          return;
-        }
-        setState({ kind: 'error', message: 'Unable to verify your organization session.' });
+        setError(err instanceof ApiClientError ? err.message : 'Unable to load dashboard metrics.');
+      } finally {
+        if (active) setLoading(false);
       }
     }
-
-    void loadSession();
+    void load();
     return () => {
       active = false;
     };
-  }, [router]);
+  }, []);
 
-  async function handleLogout() {
-    setLoggingOut(true);
-    try {
-      await logoutOrganization();
-    } finally {
-      router.replace('/login');
-    }
-  }
-
-  if (state.kind === 'loading') {
+  if (loading) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-4">
-        <p role="status" className="text-sm text-slate-600">
-          Verifying organization session...
-        </p>
-      </main>
+      <div role="status" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((n) => (
+          <div key={n} className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        ))}
+      </div>
     );
   }
 
-  if (state.kind === 'wrong-principal' || state.kind === 'error') {
+  if (error) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-4">
-        <div
-          role="alert"
-          className="w-full rounded-xl border border-amber-200 bg-white p-6 shadow-xs"
-        >
-          <div className="flex items-center gap-2 text-amber-900">
-            <ShieldAlert aria-hidden="true" className="h-5 w-5" />
-            <h1 className="text-lg font-semibold">Organization Access Required</h1>
-          </div>
-          <p className="mt-2 text-sm text-slate-700">{state.message}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href="/login"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-            >
-              Sign in as organization
-            </Link>
-            {state.kind === 'wrong-principal' && (
-              <Link
-                href="/admin"
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
-              >
-                Go to admin portal
-              </Link>
-            )}
-          </div>
-        </div>
-      </main>
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-900">
+        {error}
+      </div>
     );
   }
 
-  const { organization } = state;
+  if (!data) return null;
+
+  const stats = [
+    { label: 'Total Events', value: data.counts.totalEvents, icon: Calendar },
+    { label: 'Published Events', value: data.counts.publishedEvents, icon: Ticket },
+    { label: 'Upcoming Events', value: data.counts.upcomingEvents, icon: Calendar },
+    { label: 'Total Registrations', value: data.counts.totalRegistrations, icon: Users },
+  ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <Building2 aria-hidden="true" className="h-5 w-5 text-slate-800" />
-            <span className="text-sm font-semibold text-slate-900">{organization.name}</span>
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-              {organization.status}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            disabled={loggingOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            <LogOut aria-hidden="true" className="h-4 w-4" />
-            {loggingOut ? 'Signing out...' : 'Logout'}
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-        <section className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Organization Dashboard</h1>
-          <p className="text-sm text-slate-600">
-            Authenticated tenant shell verified via HttpOnly session cookie.
-          </p>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">Account Identity</h2>
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-xs font-medium uppercase text-slate-500">Organization</dt>
-              <dd className="mt-1 font-medium text-slate-900">{organization.name}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase text-slate-500">Email</dt>
-              <dd className="mt-1 text-slate-800">{organization.email}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase text-slate-500">Phone</dt>
-              <dd className="mt-1 text-slate-800">{organization.phone}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-xl border border-dashed border-slate-300 bg-white p-6">
-          <h2 className="text-base font-semibold text-slate-900">Phase 1 Protected Shell</h2>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Organization Dashboard
+          </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Event management, landing page builder, dynamic registration form builder, ticket
-            categories, and participant exports will be added in Phases 2–5.
+            Overview scoped exclusively to your organization&apos;s events and registrations.
           </p>
+        </div>
+        <Link
+          href="/events/new"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+        >
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          Create new event
+        </Link>
+      </div>
+
+      <section aria-label="Organization metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div key={stat.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wide text-slate-500">
+                <span>{stat.label}</span>
+                <Icon aria-hidden="true" className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2 text-3xl font-semibold text-slate-900">{stat.value}</p>
+            </div>
+          );
+        })}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="upcoming-heading" className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="upcoming-heading" className="text-base font-semibold text-slate-900">
+              Upcoming Events
+            </h2>
+            <Link href="/events" className="text-xs font-medium text-slate-700 underline underline-offset-4">
+              View all
+            </Link>
+          </div>
+          {data.upcomingEvents.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600">
+              No upcoming events yet.{' '}
+              <Link href="/events/new" className="font-medium text-slate-900 underline">
+                Create your first event
+              </Link>
+              .
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-200">
+              {data.upcomingEvents.map((ev) => (
+                <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <Link href={`/events/${ev.id}`} className="font-medium text-slate-900 hover:underline">
+                      {ev.title}
+                    </Link>
+                    <p className="text-xs text-slate-500">
+                      {formatEventDate(ev.startAt, ev.timezone)} ({ev.timezone})
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge value={ev.status} />
+                    <span className="text-xs text-slate-600">{ev.registrationsCount} reg.</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      </main>
+
+        <section aria-labelledby="past-heading" className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="past-heading" className="text-base font-semibold text-slate-900">
+              Past Events ({data.counts.pastEvents})
+            </h2>
+          </div>
+          {data.pastEvents.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600">
+              No past events recorded yet.
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-200">
+              {data.pastEvents.map((ev) => (
+                <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <Link href={`/events/${ev.id}`} className="font-medium text-slate-900 hover:underline">
+                      {ev.title}
+                    </Link>
+                    <p className="text-xs text-slate-500">
+                      {formatEventDate(ev.startAt, ev.timezone)}
+                    </p>
+                  </div>
+                  <StatusBadge value={ev.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section aria-labelledby="recent-regs-heading" className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h2 id="recent-regs-heading" className="mb-4 text-base font-semibold text-slate-900">
+          Recent Registrations
+        </h2>
+        {data.recentRegistrations.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600">
+            No participant registrations yet. Publish an event and share its public link once ready.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="py-2 pr-4">Participant</th>
+                  <th scope="col" className="py-2 pr-4">Event</th>
+                  <th scope="col" className="py-2 pr-4">Ticket</th>
+                  <th scope="col" className="py-2">Code</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.recentRegistrations.map((reg) => (
+                  <tr key={reg.id}>
+                    <td className="py-2.5 pr-4">
+                      <div className="font-medium text-slate-900">{reg.participantName}</div>
+                      <div className="text-xs text-slate-500">{reg.participantEmail}</div>
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <Link href={`/events/${reg.event.id}`} className="text-slate-800 hover:underline">
+                        {reg.event.title}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 pr-4 text-slate-700">{reg.ticketCategory.name}</td>
+                    <td className="py-2.5 font-mono text-xs text-slate-600">{reg.registrationCode}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
+}
+
+export default function OrganizationDashboardPage() {
+  return <OrganizationShell>{() => <DashboardContent />}</OrganizationShell>;
 }

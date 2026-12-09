@@ -41,6 +41,9 @@ const envSchema = z.object({
   COOKIE_NAME: z.string().trim().min(1).default('adon_session'),
   COOKIE_DOMAIN: z.string().trim().optional().default(''),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().trim().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().trim().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

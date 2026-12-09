@@ -72,6 +72,106 @@ export interface AdminProfile {
   createdAt: string;
 }
 
+export type EventMode = 'ONLINE' | 'OFFLINE' | 'HYBRID';
+export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'ARCHIVED';
+export type EventRegistrationStatus = 'OPEN' | 'CLOSED';
+
+export interface TicketCategory {
+  id: string;
+  eventId: string;
+  name: string;
+  description: string | null;
+  capacity: number;
+  registeredCount: number;
+  remainingSeats: number;
+  registrationStartAt: string | null;
+  registrationEndAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventSummary {
+  id: string;
+  organizationId: string;
+  title: string;
+  slug: string;
+  description: string;
+  category: string;
+  mode: EventMode;
+  venue: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  organizerName: string;
+  contactEmail: string;
+  contactPhone: string | null;
+  bannerUrl: string | null;
+  bannerPublicId: string | null;
+  logoUrl: string | null;
+  logoPublicId: string | null;
+  maxRegistrations: number | null;
+  status: EventStatus;
+  registrationStatus: EventRegistrationStatus;
+  takenDownAt: string | null;
+  takenDownReason: string | null;
+  registrationsCount: number;
+  ticketCategoriesCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventDetail extends EventSummary {
+  ticketCategories: TicketCategory[];
+}
+
+export interface DashboardEventItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  mode: EventMode;
+  venue: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  status: EventStatus;
+  registrationStatus: EventRegistrationStatus;
+  takenDownAt: string | null;
+  registrationsCount: number;
+}
+
+export interface DashboardRecentRegistration {
+  id: string;
+  registrationCode: string;
+  participantName: string;
+  participantEmail: string;
+  status: 'CONFIRMED' | 'CANCELLED';
+  createdAt: string;
+  event: {
+    id: string;
+    title: string;
+    slug: string;
+  };
+  ticketCategory: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface DashboardOverviewData {
+  counts: {
+    totalEvents: number;
+    publishedEvents: number;
+    upcomingEvents: number;
+    pastEvents: number;
+    totalRegistrations: number;
+  };
+  upcomingEvents: DashboardEventItem[];
+  pastEvents: DashboardEventItem[];
+  recentRegistrations: DashboardRecentRegistration[];
+}
+
 export interface OrganizationRegisterPayload {
   name: string;
   email: string;
@@ -86,9 +186,37 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface CreateEventPayload {
+  title: string;
+  description: string;
+  category: string;
+  mode: EventMode;
+  venue?: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  organizerName: string;
+  contactEmail: string;
+  contactPhone?: string | null;
+  maxRegistrations?: number | null;
+}
+
+export type UpdateEventPayload = Partial<CreateEventPayload>;
+
+export interface CreateTicketPayload {
+  name: string;
+  description?: string | null;
+  capacity: number;
+  registrationStartAt?: string | null;
+  registrationEndAt?: string | null;
+  isActive?: boolean;
+}
+
+export type UpdateTicketPayload = Partial<CreateTicketPayload>;
+
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -165,4 +293,148 @@ export function getAdminMe() {
   return apiRequest<{ admin: AdminProfile }>('/api/v1/auth/admin/me', {
     method: 'GET',
   });
+}
+
+export function getDashboardOverview() {
+  return apiRequest<DashboardOverviewData>('/api/v1/dashboard/overview', {
+    method: 'GET',
+  });
+}
+
+export function listEvents(params?: {
+  status?: EventStatus | '';
+  timeframe?: 'all' | 'upcoming' | 'past';
+  search?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  if (params?.timeframe && params.timeframe !== 'all') qs.set('timeframe', params.timeframe);
+  if (params?.search) qs.set('search', params.search);
+  const queryStr = qs.toString();
+  return apiRequest<{ events: EventSummary[] }>(
+    `/api/v1/events${queryStr ? `?${queryStr}` : ''}`,
+    { method: 'GET' }
+  );
+}
+
+export function createEvent(payload: CreateEventPayload) {
+  return apiRequest<{ event: EventSummary }>('/api/v1/events', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getEvent(eventId: string) {
+  return apiRequest<{ event: EventDetail }>(`/api/v1/events/${eventId}`, {
+    method: 'GET',
+  });
+}
+
+export function updateEvent(eventId: string, payload: UpdateEventPayload) {
+  return apiRequest<{ event: EventSummary }>(`/api/v1/events/${eventId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteEvent(eventId: string) {
+  return apiRequest<{ id: string; deleted: boolean }>(`/api/v1/events/${eventId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function publishEvent(eventId: string, slug?: string) {
+  return apiRequest<{ event: EventSummary }>(`/api/v1/events/${eventId}/publish`, {
+    method: 'POST',
+    body: JSON.stringify(slug ? { slug } : {}),
+  });
+}
+
+export function unpublishEvent(eventId: string) {
+  return apiRequest<{ event: EventSummary }>(`/api/v1/events/${eventId}/unpublish`, {
+    method: 'POST',
+  });
+}
+
+export function closeEventRegistration(eventId: string) {
+  return apiRequest<{ event: EventSummary }>(`/api/v1/events/${eventId}/close-registration`, {
+    method: 'POST',
+  });
+}
+
+export function reopenEventRegistration(eventId: string) {
+  return apiRequest<{ event: EventSummary }>(`/api/v1/events/${eventId}/reopen-registration`, {
+    method: 'POST',
+  });
+}
+
+export function cancelEvent(eventId: string) {
+  return apiRequest<{ event: EventSummary }>(`/api/v1/events/${eventId}/cancel`, {
+    method: 'POST',
+  });
+}
+
+export function uploadEventAsset(eventId: string, assetType: 'banner' | 'logo', file: File) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiRequest<{
+    event: {
+      id: string;
+      bannerUrl: string | null;
+      bannerPublicId: string | null;
+      logoUrl: string | null;
+      logoPublicId: string | null;
+      updatedAt: string;
+    };
+  }>(`/api/v1/events/${eventId}/assets/${assetType}`, {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export function deleteEventAsset(eventId: string, assetType: 'banner' | 'logo') {
+  return apiRequest<{
+    event: {
+      id: string;
+      bannerUrl: string | null;
+      bannerPublicId: string | null;
+      logoUrl: string | null;
+      logoPublicId: string | null;
+      updatedAt: string;
+    };
+  }>(`/api/v1/events/${eventId}/assets/${assetType}`, {
+    method: 'DELETE',
+  });
+}
+
+export function listTickets(eventId: string) {
+  return apiRequest<{ tickets: TicketCategory[] }>(`/api/v1/events/${eventId}/tickets`, {
+    method: 'GET',
+  });
+}
+
+export function createTicket(eventId: string, payload: CreateTicketPayload) {
+  return apiRequest<{ ticket: TicketCategory }>(`/api/v1/events/${eventId}/tickets`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateTicket(eventId: string, ticketId: string, payload: UpdateTicketPayload) {
+  return apiRequest<{ ticket: TicketCategory }>(
+    `/api/v1/events/${eventId}/tickets/${ticketId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function deleteTicket(eventId: string, ticketId: string) {
+  return apiRequest<{ id: string; deleted: boolean }>(
+    `/api/v1/events/${eventId}/tickets/${ticketId}`,
+    {
+      method: 'DELETE',
+    }
+  );
 }

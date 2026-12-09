@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { MulterError } from 'multer';
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -35,6 +36,28 @@ export function errorHandler(
       error: {
         code: 'INVALID_JSON',
         message: 'Malformed JSON request body.',
+      },
+    });
+    return;
+  }
+
+  if (err instanceof MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({
+        success: false,
+        error: {
+          code: 'FILE_TOO_LARGE',
+          message: 'Image exceeds the maximum allowed size of 5 MB.',
+        },
+      });
+      return;
+    }
+
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'UPLOAD_ERROR',
+        message: 'Invalid file upload request.',
       },
     });
     return;
