@@ -2,7 +2,12 @@ import { Prisma } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
 import { requirePrismaClient } from '../../utils/prisma';
 import { generateUniqueEventSlug } from '../../utils/slug';
-import type { CreateEventInput, ListEventsQuery, UpdateEventInput } from './events.schema';
+import type {
+  CreateEventInput,
+  ListEventsQuery,
+  PublishEventInput,
+  UpdateEventInput,
+} from './events.schema';
 
 const eventSelect = {
   id: true,
@@ -265,4 +270,150 @@ export async function deleteOrganizationEvent(organizationId: string, eventId: s
   });
 
   return { id: existing.id, deleted: true };
+}
+
+export async function publishOrganizationEvent(
+  organizationId: string,
+  eventId: string,
+  input: PublishEventInput = {}
+) {
+  const prisma = requirePrismaClient();
+  const existing = await requireOwnedEvent(organizationId, eventId);
+
+  if (existing.takenDownAt) {
+    throw new AppError(
+      409,
+      'EVENT_TAKEN_DOWN',
+      'This event was taken down by a platform administrator and cannot be published.'
+    );
+  }
+
+  if (existing.status === 'CANCELLED' || existing.status === 'ARCHIVED') {
+    throw new AppError(
+      409,
+      'INVALID_LIFECYCLE_TRANSITION',
+      `Events with status ${existing.status} cannot be published.`
+    );
+  }
+
+  if (existing.endAt <= existing.startAt || existing.endAt <= new Date()) {
+    throw new AppError(
+      409,
+      'EVENT_INVALID_DATES',
+      'Event must have a valid future end date/time before publishing.'
+    );
+  }
+
+  if (
+    (existing.mode === 'OFFLINE' || existing.mode === 'HYBRID') &&
+    (!existing.venue || existing.venue.trim().length < 2)
+  ) {
+    throw new AppError(
+      409,
+      'EVENT_MISSING_VENUE',
+      'Offline and hybrid events require a venue before publishing.'
+    );
+  }
+
+  let nextSlug = existing.slug;
+  if (input.slug && input.slug !== existing.slug) {
+    const slugConflict = await prisma.event.findUnique({
+      where: { slug: input.slug },
+      select: { id: true },
+    });
+    if (slugConflict && slugConflict.id !== existing.id) {
+      throw new AppError(409, 'SLUG_CONFLICT', 'This public URL slug is already in use.');
+    }
+    nextSlug = input.slug;
+  }
+
+  const updated = await prisma.event.update({
+    where: { id: existing.id },
+    data: {
+      slug: nextSlug,
+      status: 'PUBLISHED',
+    },
+    select: eventSelect,
+  });
+
+  return mapEventSummary(updated);
+}
+
+export async function unpublishOrganizationEvent(organizationId: string, eventId: string) {
+  const prisma = requirePrismaClient();
+  const existing = await requireOwnedEvent(organizationId, eventId);
+
+  if (existing.status === 'CANCELLED' || existing.status === 'ARCHIVED') {
+    throw new AppError(
+      409,
+      'INVALID_LIFECYCLE_TRANSITION',
+      `Events with status ${existing.status} cannot be unpublished.`
+    );
+  }
+
+  const updated = await prisma.event.update({
+    where: { id: existing.id },
+    data: { status: 'DRAFT' },
+    select: eventSelect,
+  });
+
+  return mapEventSummary(updated);
+}
+
+export async function closeOrganizationEventRegistration(organizationId: string, eventId: string) {
+  const prisma = requirePrismaClient();
+  const existing = await requireOwnedEvent(organizationId, eventId);
+
+  const updated = await prisma.event.update({
+    where: { id: existing.id },
+    data: { registrationStatus: 'CLOSED' },
+    select: eventSelect,
+  });
+
+  return mapEventSummary(updated);
+}
+
+export async function reopenOrganizationEventRegistration(organizationId: string, eventId: string) {
+  const prisma = requirePrismaClient();
+  const existing = await requireOwnedEvent(organizationId, eventId);
+
+  if (existing.takenDownAt) {
+    throw new AppError(
+      409,
+      'EVENT_TAKEN_DOWN',
+      'Cannot reopen registration for an event taken down by an administrator.'
+    );
+  }
+
+  if (existing.status === 'CANCELLED' || existing.status === 'ARCHIVED') {
+    throw new AppError(
+      409,
+      'INVALID_LIFECYCLE_TRANSITION',
+      `Cannot reopen registration for a ${existing.status.toLowerCase()} event.`
+    );
+  }
+
+  const updated = await prisma.event.update({
+    where: { id: existing.id },
+    data: { registrationStatus: 'OPEN' },
+    select: eventSelect,
+  });
+
+  return mapEventSummary(updated);
+}
+
+export async function cancelOrganizationEvent(organizationId: string, eventId: string) {
+  const prisma = requirePrismaClient();
+  const existing = await requireOwnedEvent(organizationId, eventId);
+
+  const updated = await prisma.event.update({
+    where: { id: existing.id },
+    data: {
+      status: 'CANCELLED',
+      registrationStatus: 'CLOSED',
+    },
+    select: eventSelect,
+  });
+
+  return mapEventSummary(updated);
 }

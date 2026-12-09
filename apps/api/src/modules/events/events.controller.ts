@@ -1,10 +1,20 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { CreateEventInput, ListEventsQuery, UpdateEventInput } from './events.schema';
+import type {
+  CreateEventInput,
+  ListEventsQuery,
+  PublishEventInput,
+  UpdateEventInput,
+} from './events.schema';
 import {
+  cancelOrganizationEvent,
+  closeOrganizationEventRegistration,
   createOrganizationEvent,
   deleteOrganizationEvent,
   getOrganizationEventById,
   listOrganizationEvents,
+  publishOrganizationEvent,
+  reopenOrganizationEventRegistration,
+  unpublishOrganizationEvent,
   updateOrganizationEvent,
 } from './events.service';
 
@@ -84,6 +94,87 @@ export async function handleDeleteEvent(
       req.params.eventId!
     );
     res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handlePublishEvent(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const event = await publishOrganizationEvent(
+      req.organization!.organizationId,
+      req.params.eventId!,
+      (req.body as PublishEventInput) ?? {}
+    );
+    res.status(200).json({ success: true, data: { event } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handleUnpublishEvent(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const event = await unpublishOrganizationEvent(
+      req.organization!.organizationId,
+      req.params.eventId!
+    );
+    res.status(200).json({ success: true, data: { event } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handleCloseRegistration(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const event = await closeOrganizationEventRegistration(
+      req.organization!.organizationId,
+      req.params.eventId!
+    );
+    res.status(200).json({ success: true, data: { event } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handleReopenRegistration(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const event = await reopenOrganizationEventRegistration(
+      req.organization!.organizationId,
+      req.params.eventId!
+    );
+    res.status(200).json({ success: true, data: { event } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handleCancelEvent(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const event = await cancelOrganizationEvent(
+      req.organization!.organizationId,
+      req.params.eventId!
+    );
+    res.status(200).json({ success: true, data: { event } });
   } catch (error) {
     next(error);
   }

@@ -106,3 +106,19 @@ export const updateEventSchema = z
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const publishEventSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(64)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must contain lowercase letters, numbers, and hyphens only')
+      .optional(),
+  })
+  .strict()
+  .optional()
+  .default({});
+
+export type PublishEventInput = z.infer<typeof publishEventSchema>;
