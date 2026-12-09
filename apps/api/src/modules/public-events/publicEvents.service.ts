@@ -70,6 +70,19 @@ export async function getPublishedEventBySlug(slug: string) {
           },
         },
       },
+      registrationFields: {
+        where: { isActive: true },
+        orderBy: { position: 'asc' },
+        select: {
+          id: true,
+          key: true,
+          label: true,
+          type: true,
+          required: true,
+          position: true,
+          optionsJson: true,
+        },
+      },
     },
   });
 
@@ -93,6 +106,15 @@ export async function getPublishedEventBySlug(slug: string) {
           })),
         }
       : null,
+    registrationFields: event.registrationFields.map((f) => ({
+      id: f.id,
+      key: f.key,
+      label: f.label,
+      type: f.type,
+      required: f.required,
+      position: f.position,
+      options: Array.isArray(f.optionsJson) ? (f.optionsJson as string[]) : [],
+    })),
     ticketCategories: event.ticketCategories.map(({ capacity, registeredCount, ...ticket }) => ({
       ...ticket,
       remainingSeats: Math.max(0, capacity - registeredCount),
