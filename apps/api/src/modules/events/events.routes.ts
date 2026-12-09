@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireOrganizationAuth } from '../../middleware/auth';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
+import { createEventAssetsRouter } from '../uploads/uploads.routes';
 import {
   handleCreateEvent,
   handleDeleteEvent,
@@ -29,6 +30,7 @@ export function createEventsRouter(): Router {
     handleUpdateEvent
   );
   router.delete('/:eventId', validateParams(eventIdParamSchema), handleDeleteEvent);
+  router.use('/:eventId/assets', createEventAssetsRouter());
 
   return router;
 }
