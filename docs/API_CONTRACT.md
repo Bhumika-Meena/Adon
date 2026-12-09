@@ -36,9 +36,12 @@ Failure:
   "data": {
     "status": "ok",
     "service": "event-platform-api",
+    "environment": "development",
     "timestamp": "2026-12-09T00:00:00.000Z",
     "database": {
-      "status": "unconfigured"
+      "status": "unconfigured",
+      "connected": false,
+      "message": "DATABASE_URL is not configured yet."
     }
   }
 }

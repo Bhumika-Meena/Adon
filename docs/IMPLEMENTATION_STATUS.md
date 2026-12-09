@@ -4,7 +4,7 @@ Last Updated: 2026-12-09 (Phase 0)
 
 | Workstream | Status | Notes / Verification |
 | :--- | :--- | :--- |
-| Phase 0: Repository & Foundation | In Progress | Baseline files on `main`, branching to `phase-0/project-foundation`. |
+| Phase 0: Repository & Foundation | Implemented (DB Ping Pending) | `main` baseline + `phase-0/project-foundation` branch created. Express API (`/api/v1/health`), Next.js web shell, Prisma `6.19.3` client generation, `typecheck`, `lint`, and `build` verified. Live Neon DB ping (`connected`) pending `DATABASE_URL` and `DIRECT_URL` in `.env`. |
 | Phase 1: Database Schema & Auth | Not Started | Awaiting Phase 0 sign-off and Neon DB credentials. |
 | Phase 2: Org Dashboard & Event CRUD | Not Started | Deferred to Phase 2. |
 | Phase 3: Landing & Form Builders | Not Started | Deferred to Phase 3. |
