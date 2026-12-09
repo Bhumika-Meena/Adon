@@ -1,0 +1,19 @@
+{
+  "name": "event-platform",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/api"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=apps/api",
+    "build:api": "npm run build --workspace=apps/api",
+    "typecheck:api": "npm run typecheck --workspace=apps/api",
+    "db:generate": "npx prisma generate --schema=prisma/schema.prisma",
+    "db:validate": "npx prisma validate --schema=prisma/schema.prisma"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0",
+    "prisma": "6.19.3"
+  }
+}
