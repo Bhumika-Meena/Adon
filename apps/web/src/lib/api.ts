@@ -132,6 +132,58 @@ export interface EventDetail extends EventSummary {
   ticketCategories: TicketCategory[];
 }
 
+export interface PublicTicketCategory {
+  id: string;
+  name: string;
+  description: string | null;
+  registrationStartAt: string | null;
+  registrationEndAt: string | null;
+  remainingSeats: number;
+  availabilityState: 'AVAILABLE' | 'SOLD_OUT' | 'NOT_YET_OPEN' | 'EXPIRED';
+}
+
+export type PublicRegistrationState =
+  | 'OPEN'
+  | 'CLOSED'
+  | 'SOLD_OUT'
+  | 'NOT_YET_OPEN'
+  | 'EXPIRED'
+  | 'NO_TICKETS';
+
+export interface PublicEventDetail {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  category: string;
+  mode: EventMode;
+  venue: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  organizerName: string;
+  contactEmail: string;
+  contactPhone: string | null;
+  bannerUrl: string | null;
+  logoUrl: string | null;
+  status: EventStatus;
+  registrationStatus: EventRegistrationStatus;
+  eventRemainingSeats: number | null;
+  registrationState: PublicRegistrationState;
+  organization: {
+    name: string;
+    logoUrl: string | null;
+  };
+  landingPage: {
+    id: string | null;
+    templateKey: TemplateKey;
+    theme: LandingPageTheme;
+    sections: PageSectionRecord[];
+  };
+  registrationFields: RegistrationFieldConfig[];
+  ticketCategories: PublicTicketCategory[];
+}
+
 export interface DashboardEventItem {
   id: string;
   title: string;
@@ -484,5 +536,12 @@ export function saveRegistrationForm(eventId: string, fields: RegistrationFieldC
       method: 'PUT',
       body: JSON.stringify({ fields }),
     }
+  );
+}
+
+export function getPublicEventBySlug(slug: string) {
+  return apiRequest<{ event: PublicEventDetail }>(
+    `/api/v1/public/events/${encodeURIComponent(slug)}`,
+    { method: 'GET' }
   );
 }
