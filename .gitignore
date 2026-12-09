@@ -15,6 +15,7 @@ build/
 .next/
 out/
 *.tsbuildinfo
+next-env.d.ts
 
 # Logs & runtime
 logs/
