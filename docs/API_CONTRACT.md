@@ -48,7 +48,7 @@ Failure:
 
 ## Authentication (Phase 1)
 
-All auth endpoints issue/clear an `HttpOnly`, `SameSite=Lax` cookie (`COOKIE_NAME`, `Secure=true` in production). State-changing requests (`POST`/`PUT`/`PATCH`/`DELETE`) enforce CSRF validation via `Origin`/`Referer` and `Sec-Fetch-Site`.
+All auth endpoints issue/clear an `HttpOnly`, `SameSite=Lax`, `Path=/api/v1` cookie (`COOKIE_NAME`, `Secure=true` in production). State-changing requests (`POST`/`PUT`/`PATCH`/`DELETE`) enforce CSRF validation via `Origin`/`Referer` and `Sec-Fetch-Site`.
 
 ### Organization Authentication
 

@@ -7,7 +7,7 @@
 | D-003 | Cloudinary is used for organization/event image assets. | Avoids storing binary blobs in PostgreSQL. | Locked |
 | D-004 | Platform Admin (Module 10) is promoted into core implementation scope. | Explicit project scope decision per Master Specification §2 & §20. | Locked |
 | D-005 | Admin uses a separate `/admin/login` and `PlatformAdmin` identity; no public admin signup. | Prevents privilege escalation between tenant and platform scopes. | Locked |
-| D-006 | JWT authentication delivered via `HttpOnly` cookies (`COOKIE_NAME`), with distinct `purpose` and `aud` claims (`organization` vs `platform-admin`). | Prevents XSS token theft while explicitly rejecting cross-principal access with `403 FORBIDDEN_PRINCIPAL`. | Locked |
+| D-006 | JWT authentication delivered via `HttpOnly`, `SameSite=Lax`, `Path=/api/v1` cookies (`COOKIE_NAME`), with distinct `purpose` and `aud` claims (`organization` vs `platform-admin`) and a single explicit `JWT_EXPIRES_IN` access-token lifetime (no refresh flow). | Prevents XSS token theft, restricts cookie transmission strictly to `/api/v1/*` API endpoints, and rejects cross-principal access with `403 FORBIDDEN_PRINCIPAL`. | Locked |
 | D-007 | Repository initialized fresh on `main`; phase work proceeds on short-lived phase branches. | Follows §14.1 Git governance. | Locked |
 | D-008 | All registrations are free; no payment gateway is implemented. | Assignment requirement. | Locked |
 | D-009 | One polished landing page template and up/down section ordering satisfy non-bonus baseline. | Protects 12-hour core delivery focus. | Locked |

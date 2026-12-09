@@ -47,7 +47,7 @@ function extractVerifiedToken(req: Request, expectedPurpose: TokenPurpose) {
     throw new AppError(401, 'INVALID_TOKEN', 'Session is invalid or expired.');
   }
 
-  if (payload.purpose !== expectedPurpose) {
+  if (payload.purpose !== expectedPurpose || payload.aud !== expectedPurpose) {
     throw new AppError(
       403,
       'FORBIDDEN_PRINCIPAL',

@@ -22,7 +22,7 @@ export function getBaseAuthCookieOptions(): CookieOptions {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: 'lax',
-    path: '/',
+    path: '/api/v1',
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
   };
 }

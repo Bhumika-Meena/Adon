@@ -14,12 +14,13 @@ const WEB_ORIGIN = env.WEB_ORIGIN;
 
 const createdOrgEmails: string[] = [];
 const runSuffix = randomUUID().slice(0, 8);
-const activeOrgEmail = `Org.Active.${runSuffix}@Example.com`;
+const activeOrgEmail = `Phase1.Test.Active.${runSuffix}@Example.com`;
 const activeOrgNormalized = activeOrgEmail.toLowerCase();
 const activeOrgPassword = 'StrongPassword#123';
 
-const inactiveOrgEmail = `org.inactive.${runSuffix}@example.com`;
+const inactiveOrgEmail = `phase1.test.inactive.${runSuffix}@example.com`;
 const inactiveOrgPassword = 'InactivePassword#123';
+const strictOrgEmail = `phase1.test.strict.${runSuffix}@example.com`;
 
 function extractCookieValue(setCookieHeaders: string[] | string | undefined): string {
   const list = Array.isArray(setCookieHeaders)
@@ -37,7 +38,7 @@ function extractCookieValue(setCookieHeaders: string[] | string | undefined): st
 
 describe('Phase 1 Authentication & Security Integration Tests', () => {
   beforeAll(async () => {
-    createdOrgEmails.push(activeOrgNormalized, inactiveOrgEmail);
+    createdOrgEmails.push(activeOrgNormalized, inactiveOrgEmail, strictOrgEmail);
     await seedPlatformAdmin(prisma);
   });
 
@@ -71,6 +72,7 @@ describe('Phase 1 Authentication & Security Integration Tests', () => {
     const setCookie = res.headers['set-cookie'];
     const cookieHeader = Array.isArray(setCookie) ? setCookie.join('; ') : String(setCookie ?? '');
     expect(cookieHeader).toContain(`${env.COOKIE_NAME}=`);
+    expect(cookieHeader).toContain('Path=/api/v1');
     expect(cookieHeader).toContain('HttpOnly');
     expect(cookieHeader).toContain('SameSite=Lax');
 
@@ -104,7 +106,7 @@ describe('Phase 1 Authentication & Security Integration Tests', () => {
       .set('Origin', WEB_ORIGIN)
       .send({
         name: 'Strict Check',
-        email: `strict.${runSuffix}@example.com`,
+        email: strictOrgEmail,
         phone: '+1 555-010-2099',
         password: activeOrgPassword,
         role: 'platform-admin',
@@ -163,6 +165,7 @@ describe('Phase 1 Authentication & Security Integration Tests', () => {
       ? logoutRes.headers['set-cookie'].join('; ')
       : String(logoutRes.headers['set-cookie'] ?? '');
     expect(clearedSetCookie).toContain(`${env.COOKIE_NAME}=;`);
+    expect(clearedSetCookie).toContain('Path=/api/v1');
     expect(clearedSetCookie).toContain('HttpOnly');
     expect(clearedSetCookie).toContain('SameSite=Lax');
   });
@@ -221,6 +224,14 @@ describe('Phase 1 Authentication & Security Integration Tests', () => {
     expect(evilOriginRes.status).toBe(403);
     expect(evilOriginRes.body.error.code).toBe('CSRF_ORIGIN_MISMATCH');
 
+    // Mismatched Referer (without Origin) -> 403
+    const evilRefererRes = await request(app)
+      .post('/api/v1/auth/organization/logout')
+      .set('Referer', 'https://evil.example.com/attack')
+      .set('Cookie', orgCookie);
+    expect(evilRefererRes.status).toBe(403);
+    expect(evilRefererRes.body.error.code).toBe('CSRF_ORIGIN_MISMATCH');
+
     // Sec-Fetch-Site: cross-site -> 403
     const crossSiteRes = await request(app)
       .post('/api/v1/auth/organization/logout')
@@ -229,6 +240,13 @@ describe('Phase 1 Authentication & Security Integration Tests', () => {
       .set('Cookie', orgCookie);
     expect(crossSiteRes.status).toBe(403);
     expect(crossSiteRes.body.error.code).toBe('CSRF_FORBIDDEN');
+
+    // Matching Referer (without Origin) -> 200
+    const validRefererRes = await request(app)
+      .post('/api/v1/auth/organization/logout')
+      .set('Referer', `${WEB_ORIGIN}/dashboard`)
+      .set('Cookie', orgCookie);
+    expect(validRefererRes.status).toBe(200);
   });
 
   it('rejects inactive organization login and protected access', async () => {
