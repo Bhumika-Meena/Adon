@@ -539,9 +539,55 @@ export function saveRegistrationForm(eventId: string, fields: RegistrationFieldC
   );
 }
 
+export interface PublicRegistrationConfirmation {
+  registrationCode: string;
+  status: 'CONFIRMED' | 'CANCELLED';
+  emailDeliveryStatus: 'PENDING' | 'SENT' | 'FAILED';
+  registeredAt: string;
+  ticket: {
+    name: string;
+  };
+  event: {
+    title: string;
+    slug: string;
+    startAt: string;
+    endAt: string;
+    timezone: string;
+    mode: EventMode;
+    venue: string | null;
+    organizerName?: string;
+    contactEmail?: string;
+  };
+}
+
+export interface SubmitPublicRegistrationPayload {
+  ticketCategoryId: string;
+  participantName?: string;
+  participantEmail?: string;
+  participantPhone?: string;
+  answers: Record<string, string | string[]>;
+}
+
 export function getPublicEventBySlug(slug: string) {
   return apiRequest<{ event: PublicEventDetail }>(
     `/api/v1/public/events/${encodeURIComponent(slug)}`,
+    { method: 'GET' }
+  );
+}
+
+export function submitPublicRegistration(slug: string, payload: SubmitPublicRegistrationPayload) {
+  return apiRequest<{ confirmation: PublicRegistrationConfirmation }>(
+    `/api/v1/public/events/${encodeURIComponent(slug)}/registrations`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function getPublicRegistrationConfirmation(slug: string, registrationCode: string) {
+  return apiRequest<{ confirmation: PublicRegistrationConfirmation }>(
+    `/api/v1/public/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(registrationCode)}`,
     { method: 'GET' }
   );
 }
