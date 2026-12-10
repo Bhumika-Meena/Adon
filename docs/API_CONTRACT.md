@@ -91,4 +91,14 @@ All `/api/v1/events*` routes require an authenticated `ACTIVE` organization prin
 - `POST /api/v1/events/:eventId/close-registration` (`200 OK`) — sets `registrationStatus: "CLOSED"`.
 - `POST /api/v1/events/:eventId/reopen-registration` (`200 OK`) — sets `registrationStatus: "OPEN"` (blocked if cancelled/archived/taken down).
 - `POST /api/v1/events/:eventId/cancel` (`200 OK`) — sets `status: "CANCELLED"` and `registrationStatus: "CLOSED"`, preserving registration history.
-- `GET /api/v1/public/events/:slug` (`200 OK` | `404 EVENT_NOT_FOUND`) — public read-only visibility lookup; resolves **only** `PUBLISHED`, non-taken-down, non-deleted events belonging to `ACTIVE` organizations.
+- `GET /api/v1/public/events/:slug` (`200 OK` | `404 EVENT_NOT_FOUND`) — public read-only visibility lookup; resolves **only** `PUBLISHED`, non-taken-down, non-deleted events belonging to `ACTIVE` organizations, including visible `landingPage.sections` (`isVisible: true`, ordered by `position`), active `registrationFields`, and active `ticketCategories`.
+
+## Landing Page & Dynamic Form Builders (Phase 3)
+
+### Landing Page Builder
+- `GET /api/v1/events/:eventId/landing-page` (`200 OK`) — returns saved `LandingPage` + ordered `PageSection[]`, or a synthesized non-persisted draft from event metadata when none is saved yet.
+- `PUT /api/v1/events/:eventId/landing-page` (`200 OK`) — validates `templateKey` (`classic` | `modern`), allowlisted `theme` (`primaryColor`, `fontFamily`, `appearance`), and typed `sections` (`HERO`, `ABOUT`, `SCHEDULE`, `SPEAKERS`, `SPONSORS`, `VENUE`, `FAQ`, `CONTACT`) without arbitrary scripts/HTML, normalizing `position` `0..n-1` transactionally.
+
+### Dynamic Registration Form Builder
+- `GET /api/v1/events/:eventId/registration-form` (`200 OK`) — returns active `RegistrationField[]` ordered by `position`.
+- `PUT /api/v1/events/:eventId/registration-form` (`200 OK`) — validates unique lowercase `key`s, supported types (`SHORT_TEXT`, `LONG_TEXT`, `EMAIL`, `PHONE`, `NUMBER`, `DROPDOWN`, `RADIO`, `CHECKBOX`, `DATE`), and unique non-empty options for choice fields; soft-archives (`isActive: false`) removed fields that have existing `RegistrationAnswer` rows and rejects incompatible type changes (`409 FIELD_TYPE_LOCKED`).

@@ -32,7 +32,7 @@ Multi-tenant event management and registration platform where organizations sign
    ```
    - Web: `http://localhost:3000`
      - Auth & Admin: `/register`, `/login`, `/admin/login`, `/admin`
-     - Organization Event Management: `/dashboard`, `/events`, `/events/new`, `/events/[eventId]`, `/events/[eventId]/edit`
+     - Organization Event Management & Builders: `/dashboard`, `/events`, `/events/new`, `/events/[eventId]`, `/events/[eventId]/edit`, `/events/[eventId]/builder`, `/events/[eventId]/form-builder`
    - API: `http://localhost:4000`
    - Health check: `GET http://localhost:4000/api/v1/health`
 
@@ -54,7 +54,7 @@ Multi-tenant event management and registration platform where organizations sign
 
 ## Status
 
-**Phase 2: Event Management** is implemented on branch `phase-2/event-management`:
-- Completed: Tenant-scoped organization dashboard overview, Event CRUD, collision-safe slug generation, server-mediated Cloudinary upload boundary (MIME/magic-byte/5 MB validation + asset replacement/removal), transactional Ticket Categories CRUD, event publish/unpublish/close/reopen/cancel lifecycle + public visibility guard, and full frontend management UI.
+**Phase 3: Landing Page & Dynamic Form Builders** is implemented on branch `phase-3-builders`:
+- Completed: Tenant-scoped Landing Page Builder API & UI (`/events/[eventId]/builder` with 8 typed sections, allowlisted themes/fonts, up/down ordering, visibility toggles, and live mobile/desktop preview), Dynamic Registration Form Builder API & UI (`/events/[eventId]/form-builder` with 9 field types, custom options, up/down reordering, answer-preserving soft archival, and live preview), plus reusable `EventSectionRenderer` and `DynamicRegistrationForm` components.
 - Note on Cloudinary: Live Cloudinary upload execution requires setting `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` (unconfigured requests return `503 CLOUDINARY_UNCONFIGURED`).
-- Deferred to Phase 3+: Landing page builder, dynamic registration form builder, public `/event/[slug]` registration flow + Nodemailer emails, participant table/CSV export, and full Platform Admin management tools.
+- Deferred to Phase 4+: Public `/event/[slug]` landing page route, atomic participant registration submission & confirmation page, Nodemailer confirmation emails, participant management/CSV export, and full Platform Admin management tools.

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { requireOrganizationAuth } from '../../middleware/auth';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
+import { createEventLandingPageRouter } from '../landing-pages/landingPages.routes';
+import { createEventRegistrationFormRouter } from '../registration-forms/registrationForms.routes';
 import { createEventTicketsRouter } from '../tickets/tickets.routes';
 import { createEventAssetsRouter } from '../uploads/uploads.routes';
 import {
@@ -57,6 +59,8 @@ export function createEventsRouter(): Router {
   router.post('/:eventId/cancel', validateParams(eventIdParamSchema), handleCancelEvent);
   router.use('/:eventId/assets', createEventAssetsRouter());
   router.use('/:eventId/tickets', createEventTicketsRouter());
+  router.use('/:eventId/landing-page', createEventLandingPageRouter());
+  router.use('/:eventId/registration-form', createEventRegistrationFormRouter());
 
   return router;
 }

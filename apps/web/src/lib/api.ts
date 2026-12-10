@@ -1,4 +1,11 @@
 import { publicEnv } from './env';
+import type {
+  LandingPageData,
+  LandingPageTheme,
+  PageSectionRecord,
+  RegistrationFieldConfig,
+  TemplateKey,
+} from './builderContracts';
 
 export interface ApiSuccessResponse<T> {
   success: true;
@@ -435,6 +442,47 @@ export function deleteTicket(eventId: string, ticketId: string) {
     `/api/v1/events/${eventId}/tickets/${ticketId}`,
     {
       method: 'DELETE',
+    }
+  );
+}
+
+export function getLandingPage(eventId: string) {
+  return apiRequest<{ landingPage: LandingPageData }>(
+    `/api/v1/events/${eventId}/landing-page`,
+    { method: 'GET' }
+  );
+}
+
+export function saveLandingPage(
+  eventId: string,
+  payload: {
+    templateKey: TemplateKey;
+    theme: LandingPageTheme;
+    sections: PageSectionRecord[];
+  }
+) {
+  return apiRequest<{ landingPage: LandingPageData }>(
+    `/api/v1/events/${eventId}/landing-page`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function getRegistrationForm(eventId: string) {
+  return apiRequest<{ fields: RegistrationFieldConfig[] }>(
+    `/api/v1/events/${eventId}/registration-form`,
+    { method: 'GET' }
+  );
+}
+
+export function saveRegistrationForm(eventId: string, fields: RegistrationFieldConfig[]) {
+  return apiRequest<{ fields: RegistrationFieldConfig[] }>(
+    `/api/v1/events/${eventId}/registration-form`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ fields }),
     }
   );
 }

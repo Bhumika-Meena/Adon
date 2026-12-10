@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Globe, Lock, LockOpen, Pencil, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Globe, LayoutTemplate, Lock, LockOpen, Pencil, Trash2, XCircle } from 'lucide-react';
 import { EventAssetsPanel } from '@/components/events/EventAssetsPanel';
 import { TicketCategoriesPanel } from '@/components/events/TicketCategoriesPanel';
 import { OrganizationShell } from '@/components/layout/OrganizationShell';
@@ -155,6 +155,22 @@ function EventDetailContent({ eventId }: { eventId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/events/${event.id}/builder`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              <LayoutTemplate aria-hidden="true" className="h-3.5 w-3.5" />
+              Landing Page Builder
+            </Link>
+
+            <Link
+              href={`/events/${event.id}/form-builder`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
+              Form Builder
+            </Link>
+
             <Link
               href={`/events/${event.id}/edit`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50"
