@@ -444,6 +444,12 @@ describe('Phase 4 Public Registration, Atomic Capacity & Confirmation Integratio
       where: { eventId: mainEventId },
       select: { registrationCode: true },
     });
+    const beforeCollisionTicket = await prisma.ticketCategory.findUniqueOrThrow({
+      where: { id: generalTicketId },
+    });
+    const beforeRegCount = await prisma.registration.count({
+      where: { eventId: mainEventId, ticketCategoryId: generalTicketId },
+    });
 
     const freshCode = `EVT-RETRY${suffix.slice(0, 3).toUpperCase()}`;
     vi.spyOn(registrationCodeUtil, 'generateRegistrationCode')
@@ -466,6 +472,15 @@ describe('Phase 4 Public Registration, Atomic Capacity & Confirmation Integratio
       });
     expect(retryRes.status).toBe(201);
     expect(retryRes.body.data.confirmation.registrationCode).toBe(freshCode);
+
+    const afterCollisionTicket = await prisma.ticketCategory.findUniqueOrThrow({
+      where: { id: generalTicketId },
+    });
+    const afterRegCount = await prisma.registration.count({
+      where: { eventId: mainEventId, ticketCategoryId: generalTicketId },
+    });
+    expect(afterCollisionTicket.registeredCount).toBe(beforeCollisionTicket.registeredCount + 1);
+    expect(afterRegCount).toBe(beforeRegCount + 1);
 
     // Verify failed RegistrationAnswer FK inside transaction rolls back the TicketCategory seat increment
     const beforeTicket = await prisma.ticketCategory.findUniqueOrThrow({

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { env } from '../src/config/env';
 import { createAuthRateLimiter } from '../src/middleware/rateLimit';
+import { resolveAuthCookieOptions } from '../src/utils/cookies';
 import { signAuthToken, verifyAuthToken } from '../src/utils/jwt';
 
 describe('Phase 1 Auth Unit Tests', () => {
@@ -61,5 +62,29 @@ describe('Phase 1 Auth Unit Tests', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.body.success).toBe(false);
     expect(blocked.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+  });
+
+  it('enforces HttpOnly, Path=/api/v1, and Secure rules for production and SameSite=None cookies', () => {
+    expect(
+      resolveAuthCookieOptions({ NODE_ENV: 'development', COOKIE_SAME_SITE: 'lax', COOKIE_DOMAIN: '' })
+    ).toEqual({
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      path: '/api/v1',
+    });
+
+    expect(
+      resolveAuthCookieOptions({
+        NODE_ENV: 'production',
+        COOKIE_SAME_SITE: 'none',
+        COOKIE_DOMAIN: '',
+      })
+    ).toEqual({
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/api/v1',
+    });
   });
 });

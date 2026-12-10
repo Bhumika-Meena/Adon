@@ -20,7 +20,8 @@ export function csrfProtection(req: Request, _res: Response, next: NextFunction)
 
   const allowedOrigin = extractOrigin(env.WEB_ORIGIN);
   const fetchSite = req.header('sec-fetch-site')?.toLowerCase();
-  if (fetchSite === 'cross-site') {
+  // Block cross-site requests in same-site mode; split-origin production (COOKIE_SAME_SITE=none) enforces strict Origin/Referer below.
+  if (fetchSite === 'cross-site' && env.COOKIE_SAME_SITE !== 'none') {
     next(new AppError(403, 'CSRF_FORBIDDEN', 'Cross-site state-changing request rejected.'));
     return;
   }

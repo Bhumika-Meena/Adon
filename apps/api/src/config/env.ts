@@ -40,6 +40,7 @@ const envSchema = z.object({
     .default('7d'),
   COOKIE_NAME: z.string().trim().min(1).default('adon_session'),
   COOKIE_DOMAIN: z.string().trim().optional().default(''),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(''),
   CLOUDINARY_API_KEY: z.string().trim().optional().default(''),

@@ -17,14 +17,22 @@ function parseDurationToMs(duration: string): number {
   return value * (multipliers[unit] ?? 1000);
 }
 
-export function getBaseAuthCookieOptions(): CookieOptions {
+export function resolveAuthCookieOptions(config: {
+  NODE_ENV: string;
+  COOKIE_SAME_SITE: 'lax' | 'strict' | 'none';
+  COOKIE_DOMAIN: string;
+}): CookieOptions {
   return {
     httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: config.NODE_ENV === 'production' || config.COOKIE_SAME_SITE === 'none',
+    sameSite: config.COOKIE_SAME_SITE,
     path: '/api/v1',
-    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+    ...(config.COOKIE_DOMAIN ? { domain: config.COOKIE_DOMAIN } : {}),
   };
+}
+
+export function getBaseAuthCookieOptions(): CookieOptions {
+  return resolveAuthCookieOptions(env);
 }
 
 export function setAuthCookie(res: Response, token: string): void {
