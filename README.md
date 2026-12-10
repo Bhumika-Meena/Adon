@@ -12,7 +12,7 @@ Multi-tenant event management and registration platform where organizations sign
 
 ## Local Setup
 
-1. Copy `.env.example` to `.env` and fill in your credentials (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` for live image uploads).
+1. Copy `.env.example` to `.env` and fill in your credentials (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CLOUDINARY_*` for live image uploads, and `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` for live confirmation emails).
 2. Install dependencies:
    ```bash
    npm install
@@ -33,6 +33,7 @@ Multi-tenant event management and registration platform where organizations sign
    - Web: `http://localhost:3000`
      - Auth & Admin: `/register`, `/login`, `/admin/login`, `/admin`
      - Organization Event Management & Builders: `/dashboard`, `/events`, `/events/new`, `/events/[eventId]`, `/events/[eventId]/edit`, `/events/[eventId]/builder`, `/events/[eventId]/form-builder`
+     - Public Event & Registration: `/event/[slug]`, `/event/[slug]/register`, `/event/[slug]/confirmation`
    - API: `http://localhost:4000`
    - Health check: `GET http://localhost:4000/api/v1/health`
 
@@ -54,7 +55,9 @@ Multi-tenant event management and registration platform where organizations sign
 
 ## Status
 
-**Phase 3: Landing Page & Dynamic Form Builders** is implemented on branch `phase-3-builders`:
-- Completed: Tenant-scoped Landing Page Builder API & UI (`/events/[eventId]/builder` with 8 typed sections, allowlisted themes/fonts, up/down ordering, visibility toggles, and live mobile/desktop preview), Dynamic Registration Form Builder API & UI (`/events/[eventId]/form-builder` with 9 field types, custom options, up/down reordering, answer-preserving soft archival, and live preview), plus reusable `EventSectionRenderer` and `DynamicRegistrationForm` components.
-- Note on Cloudinary: Live Cloudinary upload execution requires setting `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` (unconfigured requests return `503 CLOUDINARY_UNCONFIGURED`).
-- Deferred to Phase 4+: Public `/event/[slug]` landing page route, atomic participant registration submission & confirmation page, Nodemailer confirmation emails, participant management/CSV export, and full Platform Admin management tools.
+**Phase 4: Public Event & Registration** is implemented on branch `phase-4-public-registration`:
+- Completed: Public `/event/[slug]` showcase using `EventSectionRenderer`, `/event/[slug]/register` using `DynamicRegistrationForm`, `/event/[slug]/confirmation` server-verified booking lookup, `POST /api/v1/public/events/:slug/registrations` with server-side dynamic schema validation, atomic conditional seat increment (`registeredCount < capacity`), per-event duplicate email guard (`409 DUPLICATE_REGISTRATION`), collision-safe `EVT-XXXXXXXX` registration codes, rate limiting, and post-commit Nodemailer integration.
+- External Credential Blockers:
+  - `CLOUDINARY_*` credentials are empty in `.env` (image uploads return `503 CLOUDINARY_UNCONFIGURED`).
+  - `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` are empty in `.env` (registrations commit cleanly and record `emailDeliveryStatus: "FAILED"` until a sandbox/production SMTP provider such as Mailtrap, Ethereal, Resend, or Gmail SMTP is configured).
+- Deferred to Phase 5+: Event participant management table, search/filter/pagination, CSV export with formula-injection escaping, and full Platform Admin dashboard/takedown/org-activation controls.

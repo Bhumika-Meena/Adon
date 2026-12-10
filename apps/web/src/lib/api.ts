@@ -132,6 +132,58 @@ export interface EventDetail extends EventSummary {
   ticketCategories: TicketCategory[];
 }
 
+export interface PublicTicketCategory {
+  id: string;
+  name: string;
+  description: string | null;
+  registrationStartAt: string | null;
+  registrationEndAt: string | null;
+  remainingSeats: number;
+  availabilityState: 'AVAILABLE' | 'SOLD_OUT' | 'NOT_YET_OPEN' | 'EXPIRED';
+}
+
+export type PublicRegistrationState =
+  | 'OPEN'
+  | 'CLOSED'
+  | 'SOLD_OUT'
+  | 'NOT_YET_OPEN'
+  | 'EXPIRED'
+  | 'NO_TICKETS';
+
+export interface PublicEventDetail {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  category: string;
+  mode: EventMode;
+  venue: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  organizerName: string;
+  contactEmail: string;
+  contactPhone: string | null;
+  bannerUrl: string | null;
+  logoUrl: string | null;
+  status: EventStatus;
+  registrationStatus: EventRegistrationStatus;
+  eventRemainingSeats: number | null;
+  registrationState: PublicRegistrationState;
+  organization: {
+    name: string;
+    logoUrl: string | null;
+  };
+  landingPage: {
+    id: string | null;
+    templateKey: TemplateKey;
+    theme: LandingPageTheme;
+    sections: PageSectionRecord[];
+  };
+  registrationFields: RegistrationFieldConfig[];
+  ticketCategories: PublicTicketCategory[];
+}
+
 export interface DashboardEventItem {
   id: string;
   title: string;
@@ -484,5 +536,58 @@ export function saveRegistrationForm(eventId: string, fields: RegistrationFieldC
       method: 'PUT',
       body: JSON.stringify({ fields }),
     }
+  );
+}
+
+export interface PublicRegistrationConfirmation {
+  registrationCode: string;
+  status: 'CONFIRMED' | 'CANCELLED';
+  emailDeliveryStatus: 'PENDING' | 'SENT' | 'FAILED';
+  registeredAt: string;
+  ticket: {
+    name: string;
+  };
+  event: {
+    title: string;
+    slug: string;
+    startAt: string;
+    endAt: string;
+    timezone: string;
+    mode: EventMode;
+    venue: string | null;
+    organizerName?: string;
+    contactEmail?: string;
+  };
+}
+
+export interface SubmitPublicRegistrationPayload {
+  ticketCategoryId: string;
+  participantName?: string;
+  participantEmail?: string;
+  participantPhone?: string;
+  answers: Record<string, string | string[]>;
+}
+
+export function getPublicEventBySlug(slug: string) {
+  return apiRequest<{ event: PublicEventDetail }>(
+    `/api/v1/public/events/${encodeURIComponent(slug)}`,
+    { method: 'GET' }
+  );
+}
+
+export function submitPublicRegistration(slug: string, payload: SubmitPublicRegistrationPayload) {
+  return apiRequest<{ confirmation: PublicRegistrationConfirmation }>(
+    `/api/v1/public/events/${encodeURIComponent(slug)}/registrations`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function getPublicRegistrationConfirmation(slug: string, registrationCode: string) {
+  return apiRequest<{ confirmation: PublicRegistrationConfirmation }>(
+    `/api/v1/public/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(registrationCode)}`,
+    { method: 'GET' }
   );
 }

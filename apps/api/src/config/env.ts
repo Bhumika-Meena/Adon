@@ -44,6 +44,16 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(''),
   CLOUDINARY_API_KEY: z.string().trim().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().trim().optional().default(''),
+  SMTP_HOST: z.string().trim().optional().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z
+    .enum(['true', 'false', ''])
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().trim().optional().default(''),
+  SMTP_PASSWORD: z.string().optional().default(''),
+  EMAIL_FROM: z.string().trim().optional().default('noreply@example.com'),
 });
 
 const parsed = envSchema.safeParse(process.env);

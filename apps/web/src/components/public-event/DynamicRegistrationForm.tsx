@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { FormField } from '@/components/ui/FormField';
 import {
   CHOICE_FIELD_TYPES,
@@ -11,6 +11,11 @@ interface DynamicRegistrationFormProps {
   fields: RegistrationFieldConfig[];
   isPreview?: boolean;
   submitLabel?: string;
+  serverError?: string;
+  serverFieldErrors?: Record<string, string>;
+  extraTopContent?: ReactNode;
+  allowEmptyFields?: boolean;
+  onBeforeValidate?: () => Record<string, string>;
   onSubmitAnswers?: (answers: Record<string, string | string[]>) => Promise<void> | void;
 }
 
@@ -18,6 +23,11 @@ export function DynamicRegistrationForm({
   fields,
   isPreview = false,
   submitLabel = 'Complete Registration',
+  serverError = '',
+  serverFieldErrors = {},
+  extraTopContent,
+  allowEmptyFields = false,
+  onBeforeValidate,
   onSubmitAnswers,
 }: DynamicRegistrationFormProps) {
   const activeFields = [...fields]
@@ -88,7 +98,8 @@ export function DynamicRegistrationForm({
     e.preventDefault();
     setStatusMessage('');
 
-    const validationErrors = validateForm();
+    const externalErrors = onBeforeValidate ? onBeforeValidate() : {};
+    const validationErrors = { ...validateForm(), ...externalErrors };
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
@@ -112,7 +123,7 @@ export function DynamicRegistrationForm({
     }
   }
 
-  if (activeFields.length === 0) {
+  if (activeFields.length === 0 && !allowEmptyFields) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
         No registration fields configured yet. Add fields to preview the form.
@@ -122,6 +133,17 @@ export function DynamicRegistrationForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900"
+        >
+          {serverError}
+        </div>
+      )}
+
+      {extraTopContent}
+
       {statusMessage && (
         <div
           role="status"
@@ -133,7 +155,7 @@ export function DynamicRegistrationForm({
 
       {activeFields.map((field) => {
         const inputId = `dyn-${field.key}`;
-        const error = errors[field.key];
+        const error = errors[field.key] || serverFieldErrors[`answers.${field.key}`];
         const strValue = typeof values[field.key] === 'string' ? (values[field.key] as string) : '';
 
         switch (field.type) {
