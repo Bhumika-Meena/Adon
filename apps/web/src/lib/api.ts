@@ -591,3 +591,144 @@ export function getPublicRegistrationConfirmation(slug: string, registrationCode
     { method: 'GET' }
   );
 }
+
+export interface EventParticipantSummary {
+  id: string;
+  registrationCode: string;
+  participantName: string;
+  participantEmail: string;
+  participantPhone: string | null;
+  status: 'CONFIRMED' | 'CANCELLED';
+  emailDeliveryStatus: 'PENDING' | 'SENT' | 'FAILED';
+  createdAt: string;
+  ticketCategory: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface EventParticipantsListData {
+  event: {
+    id: string;
+    title: string;
+    slug: string;
+    status: EventStatus;
+    registrationStatus: EventRegistrationStatus;
+  };
+  participants: EventParticipantSummary[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  summary: {
+    totalRegistrations: number;
+    filteredTotal: number;
+    ticketCounts: Array<{
+      id: string;
+      name: string;
+      capacity: number;
+      registeredCount: number;
+    }>;
+  };
+}
+
+export interface EventParticipantDetailData {
+  event: {
+    id: string;
+    title: string;
+    slug: string;
+  };
+  participant: EventParticipantSummary & {
+    emailError: string | null;
+    updatedAt: string;
+    ticketCategory: {
+      id: string;
+      name: string;
+      description: string | null;
+    };
+    answers: Array<{
+      id: string;
+      fieldId: string;
+      key: string;
+      label: string;
+      type: string;
+      isActiveField: boolean;
+      value: unknown;
+    }>;
+  };
+}
+
+export interface ParticipantListFilters {
+  search?: string;
+  ticketCategoryId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  limit?: number;
+}
+
+function buildParticipantQueryString(filters: ParticipantListFilters): string {
+  const params = new URLSearchParams();
+  if (filters.search) params.set('search', filters.search);
+  if (filters.ticketCategoryId) params.set('ticketCategoryId', filters.ticketCategoryId);
+  if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
+  if (filters.dateTo) params.set('dateTo', filters.dateTo);
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export function listEventParticipants(eventId: string, filters: ParticipantListFilters = {}) {
+  return apiRequest<EventParticipantsListData>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/registrations${buildParticipantQueryString(filters)}`,
+    { method: 'GET' }
+  );
+}
+
+export function getEventParticipantDetail(eventId: string, registrationId: string) {
+  return apiRequest<EventParticipantDetailData>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/registrations/${encodeURIComponent(registrationId)}`,
+    { method: 'GET' }
+  );
+}
+
+export async function exportEventParticipantsCsv(
+  eventId: string,
+  filters: Omit<ParticipantListFilters, 'page' | 'limit'> = {}
+): Promise<void> {
+  const qs = buildParticipantQueryString(filters);
+  const response = await fetch(
+    `${publicEnv.NEXT_PUBLIC_API_BASE_URL}/api/v1/events/${encodeURIComponent(eventId)}/registrations/export${qs}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    }
+  );
+
+  if (!response.ok) {
+    const errBody = (await response.json().catch(() => null)) as ApiErrorResponse | null;
+    throw new ApiClientError(
+      response.status,
+      errBody?.error?.code ?? 'EXPORT_FAILED',
+      errBody?.error?.message ?? 'Unable to export participants CSV.'
+    );
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  const filename = match?.[1] ?? 'participants.csv';
+
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}

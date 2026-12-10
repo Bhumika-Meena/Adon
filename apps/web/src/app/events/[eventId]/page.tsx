@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ClipboardList, Globe, LayoutTemplate, Lock, LockOpen, Pencil, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Globe, LayoutTemplate, Lock, LockOpen, Pencil, Trash2, Users, XCircle } from 'lucide-react';
 import { EventAssetsPanel } from '@/components/events/EventAssetsPanel';
 import { TicketCategoriesPanel } from '@/components/events/TicketCategoriesPanel';
 import { OrganizationShell } from '@/components/layout/OrganizationShell';
@@ -172,6 +172,14 @@ function EventDetailContent({ eventId }: { eventId: string }) {
             </Link>
 
             <Link
+              href={`/events/${event.id}/participants`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              <Users aria-hidden="true" className="h-3.5 w-3.5" />
+              Participants ({event.registrationsCount})
+            </Link>
+
+            <Link
               href={`/events/${event.id}/edit`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50"
             >
@@ -260,6 +268,13 @@ function EventDetailContent({ eventId }: { eventId: string }) {
           </div>
         </div>
       </div>
+
+      {event.takenDownAt && (
+        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <strong>Taken down by platform administrator:</strong>{' '}
+          {event.takenDownReason || 'This event has been removed from public discovery.'}
+        </div>
+      )}
 
       {actionError && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
