@@ -124,3 +124,43 @@ All `/api/v1/events*` routes require an authenticated `ACTIVE` organization prin
 ### Dynamic Registration Form Builder
 - `GET /api/v1/events/:eventId/registration-form` (`200 OK`) — returns active `RegistrationField[]` ordered by `position`.
 - `PUT /api/v1/events/:eventId/registration-form` (`200 OK`) — validates unique lowercase `key`s, supported types (`SHORT_TEXT`, `LONG_TEXT`, `EMAIL`, `PHONE`, `NUMBER`, `DROPDOWN`, `RADIO`, `CHECKBOX`, `DATE`), and unique non-empty options for choice fields; soft-archives (`isActive: false`) removed fields that have existing `RegistrationAnswer` rows and rejects incompatible type changes (`409 FIELD_TYPE_LOCKED`).
+
+## Participant Management & CSV Export (Phase 5)
+
+All `/api/v1/events/:eventId/registrations*` endpoints require an authenticated `ACTIVE` organization principal and derive event ownership exclusively from `organizationId` (`404 EVENT_NOT_FOUND` for missing or cross-tenant events).
+
+### `GET /api/v1/events/:eventId/registrations`
+- **Query:** `?search=...&ticketCategoryId=<uuid>&dateFrom=<YYYY-MM-DD|ISO>&dateTo=<YYYY-MM-DD|ISO>&page=1&limit=20` (`limit` 1..100, rejects `dateTo < dateFrom` with `400 VALIDATION_ERROR`).
+- **Response (`200 OK`):**
+  - `event`: `{ id, title, slug, status, registrationStatus }`
+  - `participants`: ordered newest first (`createdAt desc, id desc`) with summary fields (`id`, `registrationCode`, `participantName`, `participantEmail`, `participantPhone`, `status`, `emailDeliveryStatus`, `createdAt`, `ticketCategory: { id, name }`). Dynamic answers are omitted from list rows.
+  - `pagination`: `{ page, limit, total, totalPages }`
+  - `summary`: `{ totalRegistrations, filteredTotal, ticketCounts[] }`
+
+### `GET /api/v1/events/:eventId/registrations/:registrationId`
+- **Rules:** Enforces both event ownership and `registration.eventId === event.id` (`404 REGISTRATION_NOT_FOUND` for cross-event IDs).
+- **Response (`200 OK`):** Full safe registration summary, `ticketCategory`, and submitted `answers[]` ordered by field `position` with field `label`, `key`, `type`, `isActiveField`, and `value`.
+
+### `GET /api/v1/events/:eventId/registrations/export`
+- **Query:** Shares `?search=...&ticketCategoryId=<uuid>&dateFrom=...&dateTo=...` validation and tenant scope with the participant list.
+- **Response (`200 OK`, `text/csv; charset=utf-8`):** Streams bounded cursor batches (`500` rows per batch, max `25,000` rows) with `Content-Disposition: attachment; filename="participants-<slug>.csv"`, `Cache-Control: no-store`, RFC-4180 quoting, deterministic dynamic-field columns, and leading-formula neutralization (`'`, matching `/^[\s]*[=+\-@\t\r]/`).
+
+## Platform Administration & Audit Logging (Phase 5)
+
+All `/api/v1/admin/*` endpoints require a verified `PlatformAdmin` cookie (`purpose: "platform-admin"`, `aud: "platform-admin"`, `isActive: true`). Unauthenticated requests return `401`, organization tokens return `403 FORBIDDEN_PRINCIPAL`, and organization endpoints likewise reject admin tokens.
+
+### `GET /api/v1/admin/overview`
+- **Response (`200 OK`):** Database aggregate `counts` (`totalOrganizations`, `activeOrganizations`, `inactiveOrganizations`, `totalEvents`, `publishedEvents`, `takenDownEvents`, `totalRegistrations`) and `recentAuditLogs` (up to 10 entries).
+
+### Organization Oversight
+- `GET /api/v1/admin/organizations` (`200 OK`) — paginated list (`?search=&status=ACTIVE|INACTIVE&page=1&limit=20`) with `eventsCount`, `registrationsCount`, and strict non-secret projections (`passwordHash` omitted).
+- `GET /api/v1/admin/organizations/:organizationId` (`200 OK`) — organization profile, event/registration aggregates, recent organization events, and `AdminAuditLog` entries.
+- `PATCH /api/v1/admin/organizations/:organizationId/status` (`200 OK`) — body `{ "status": "ACTIVE" | "INACTIVE", "reason"?: string }`. Rejects redundant transitions (`409 INVALID_STATUS_TRANSITION`). Updates `Organization.status` and inserts `AdminAuditLog` (`ACTIVATE_ORGANIZATION` / `DEACTIVATE_ORGANIZATION`) atomically in a transaction. Deactivation immediately blocks protected organization APIs (`403 ORGANIZATION_INACTIVE`) and hides public events/registrations; reactivation preserves independent event draft/cancelled/taken-down states.
+
+### Platform Event Oversight & Takedown
+- `GET /api/v1/admin/events` (`200 OK`) — paginated list (`?search=&status=&organizationId=&takenDown=all|active|only&page=1&limit=20`) with safe organizer summary and registration count.
+- `GET /api/v1/admin/events/:eventId` (`200 OK`) — event detail, ticket breakdown, registration count, and event moderation audit history.
+- `POST /api/v1/admin/events/:eventId/takedown` (`200 OK`) — body `{ "reason": string (5..500 chars) }`. Rejects already taken-down events with `409 EVENT_ALREADY_TAKEN_DOWN` without creating duplicate audit entries. Transactionally sets `takenDownAt`, `takenDownReason` (preserving all existing registrations) and writes `TAKEDOWN_EVENT` into `AdminAuditLog`.
+
+### Audit Logs
+- `GET /api/v1/admin/audit-logs` (`200 OK`) — paginated, read-only `AdminAuditLog` feed (`?action=&targetType=&page=1&limit=20`). Audit records are immutable via API.

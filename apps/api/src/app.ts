@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { csrfProtection } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestIdMiddleware } from './middleware/requestId';
+import { createAdminRouter } from './modules/admin/admin.routes';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createDashboardRouter } from './modules/dashboard/dashboard.routes';
 import { createEventsRouter } from './modules/events/events.routes';
@@ -46,6 +47,7 @@ export function createApp() {
   });
 
   app.use('/api/v1/auth', createAuthRouter());
+  app.use('/api/v1/admin', createAdminRouter());
   app.use('/api/v1/dashboard', createDashboardRouter());
   app.use('/api/v1/events', createEventsRouter());
   app.use('/api/v1/public/events', createPublicEventsRouter());
