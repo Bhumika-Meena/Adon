@@ -732,3 +732,205 @@ export async function exportEventParticipantsCsv(
   anchor.remove();
   URL.revokeObjectURL(objectUrl);
 }
+
+export interface AdminAuditLogItem {
+  id: string;
+  action: 'ACTIVATE_ORGANIZATION' | 'DEACTIVATE_ORGANIZATION' | 'TAKEDOWN_EVENT' | 'RESTORE_EVENT';
+  targetType: 'ORGANIZATION' | 'EVENT';
+  targetId: string;
+  reason: string | null;
+  createdAt: string;
+  admin: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface AdminOverviewData {
+  counts: {
+    totalOrganizations: number;
+    activeOrganizations: number;
+    inactiveOrganizations: number;
+    totalEvents: number;
+    publishedEvents: number;
+    takenDownEvents: number;
+    totalRegistrations: number;
+  };
+  recentAuditLogs: AdminAuditLogItem[];
+}
+
+export interface AdminOrganizationSummary {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  description: string | null;
+  logoUrl: string | null;
+  status: 'ACTIVE' | 'INACTIVE';
+  createdAt: string;
+  updatedAt: string;
+  eventsCount: number;
+  registrationsCount: number;
+}
+
+export interface AdminOrganizationDetailData {
+  organization: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    description: string | null;
+    logoUrl: string | null;
+    status: 'ACTIVE' | 'INACTIVE';
+    createdAt: string;
+    updatedAt: string;
+  };
+  aggregates: {
+    totalEvents: number;
+    publishedEvents: number;
+    takenDownEvents: number;
+    totalRegistrations: number;
+  };
+  events: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    category: string;
+    mode: EventMode;
+    startAt: string;
+    endAt: string;
+    status: EventStatus;
+    registrationStatus: EventRegistrationStatus;
+    takenDownAt: string | null;
+    takenDownReason: string | null;
+    registrationsCount: number;
+  }>;
+  auditLogs: AdminAuditLogItem[];
+}
+
+export interface AdminEventSummary {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  mode: EventMode;
+  venue: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  status: EventStatus;
+  registrationStatus: EventRegistrationStatus;
+  takenDownAt: string | null;
+  takenDownReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  organization: {
+    id: string;
+    name: string;
+    email: string;
+    status: 'ACTIVE' | 'INACTIVE';
+  };
+  registrationsCount: number;
+  ticketCategoriesCount: number;
+}
+
+export interface AdminEventDetailData {
+  event: AdminEventSummary & {
+    description: string;
+    organizerName: string;
+    contactEmail: string;
+    contactPhone: string | null;
+    bannerUrl: string | null;
+    logoUrl: string | null;
+    maxRegistrations: number | null;
+    ticketCategories: Array<{
+      id: string;
+      name: string;
+      capacity: number;
+      registeredCount: number;
+      isActive: boolean;
+    }>;
+  };
+  auditLogs: AdminAuditLogItem[];
+}
+
+export function getAdminOverview() {
+  return apiRequest<AdminOverviewData>('/api/v1/admin/overview', { method: 'GET' });
+}
+
+export function listAdminOrganizations(
+  filters: { search?: string; status?: 'ACTIVE' | 'INACTIVE'; page?: number; limit?: number } = {}
+) {
+  const params = new URLSearchParams();
+  if (filters.search) params.set('search', filters.search);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return apiRequest<{
+    organizations: AdminOrganizationSummary[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }>(`/api/v1/admin/organizations${qs}`, { method: 'GET' });
+}
+
+export function getAdminOrganizationDetail(organizationId: string) {
+  return apiRequest<AdminOrganizationDetailData>(
+    `/api/v1/admin/organizations/${encodeURIComponent(organizationId)}`,
+    { method: 'GET' }
+  );
+}
+
+export function updateAdminOrganizationStatus(
+  organizationId: string,
+  payload: { status: 'ACTIVE' | 'INACTIVE'; reason?: string }
+) {
+  return apiRequest<{
+    organization: AdminOrganizationDetailData['organization'];
+    auditLog: { id: string; action: string; targetType: string; targetId: string; reason: string | null };
+  }>(`/api/v1/admin/organizations/${encodeURIComponent(organizationId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listAdminEvents(
+  filters: {
+    search?: string;
+    status?: EventStatus;
+    organizationId?: string;
+    takenDown?: 'all' | 'only' | 'active';
+    page?: number;
+    limit?: number;
+  } = {}
+) {
+  const params = new URLSearchParams();
+  if (filters.search) params.set('search', filters.search);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.organizationId) params.set('organizationId', filters.organizationId);
+  if (filters.takenDown && filters.takenDown !== 'all') params.set('takenDown', filters.takenDown);
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return apiRequest<{
+    events: AdminEventSummary[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }>(`/api/v1/admin/events${qs}`, { method: 'GET' });
+}
+
+export function getAdminEventDetail(eventId: string) {
+  return apiRequest<AdminEventDetailData>(
+    `/api/v1/admin/events/${encodeURIComponent(eventId)}`,
+    { method: 'GET' }
+  );
+}
+
+export function takedownAdminEvent(eventId: string, reason: string) {
+  return apiRequest<{
+    event: { id: string; title: string; takenDownAt: string | null; takenDownReason: string | null };
+    auditLog: { id: string; action: string; targetType: string; targetId: string; reason: string | null };
+  }>(`/api/v1/admin/events/${encodeURIComponent(eventId)}/takedown`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
