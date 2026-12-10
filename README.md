@@ -57,7 +57,10 @@ Multi-tenant event management and registration platform where organizations sign
 
 **Phase 4: Public Event & Registration** is implemented on branch `phase-4-public-registration`:
 - Completed: Public `/event/[slug]` showcase using `EventSectionRenderer`, `/event/[slug]/register` using `DynamicRegistrationForm`, `/event/[slug]/confirmation` server-verified booking lookup, `POST /api/v1/public/events/:slug/registrations` with server-side dynamic schema validation, atomic conditional seat increment (`registeredCount < capacity`), per-event duplicate email guard (`409 DUPLICATE_REGISTRATION`), collision-safe `EVT-XXXXXXXX` registration codes, rate limiting, and post-commit Nodemailer integration.
+- **Phase 5 Participant Management & Platform Administration:**
+  - Tenant-scoped participant management routes `/events/[eventId]/participants` and `/events/[eventId]/participants/[registrationId]` (paginated list, search by name/email/phone/code, ticket & date filters, detailed registration answers, and streamed CSV export with spreadsheet formula-injection neutralization).
+  - Separate Platform Administrator workspace under `/admin`, `/admin/organizations`, `/admin/organizations/[organizationId]`, `/admin/events`, and `/admin/events/[eventId]` backed by `platform-admin` JWT purpose/audience checks, transactional `AdminAuditLog` entries, immediate organization suspension, and non-destructive event takedowns.
 - External Credential Blockers:
   - `CLOUDINARY_*` credentials are empty in `.env` (image uploads return `503 CLOUDINARY_UNCONFIGURED`).
   - `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` are empty in `.env` (registrations commit cleanly and record `emailDeliveryStatus: "FAILED"` until a sandbox/production SMTP provider such as Mailtrap, Ethereal, Resend, or Gmail SMTP is configured).
-- Deferred to Phase 5+: Event participant management table, search/filter/pagination, CSV export with formula-injection escaping, and full Platform Admin dashboard/takedown/org-activation controls.
+- Deferred to Phase 6 / Post-Core: Final deployment/production hardening, QR tickets, drag-and-drop reordering, additional templates, chart widgets, and file-upload form fields.
