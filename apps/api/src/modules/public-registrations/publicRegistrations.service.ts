@@ -241,12 +241,16 @@ export async function createPublicRegistration(
       );
       break;
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002' &&
-        attempt < MAX_CODE_ATTEMPTS - 1
-      ) {
-        continue;
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const target = error.meta?.target;
+        const isCodeCollision =
+          !target ||
+          (Array.isArray(target)
+            ? target.includes('registrationCode')
+            : String(target).includes('registrationCode'));
+        if (isCodeCollision && attempt < MAX_CODE_ATTEMPTS - 1) {
+          continue;
+        }
       }
       throw error;
     }
