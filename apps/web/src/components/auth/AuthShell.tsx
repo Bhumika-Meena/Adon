@@ -15,7 +15,7 @@ export function AuthShell({ badge, title, subtitle, children, footer }: AuthShel
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" className="text-sm font-semibold tracking-tight text-slate-900">
-            Event Management &amp; Registration Platform
+            Adon
           </Link>
           <nav aria-label="Primary" className="flex items-center gap-4 text-sm">
             <Link href="/login" className="text-slate-600 hover:text-slate-900">
